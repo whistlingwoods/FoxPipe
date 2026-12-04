@@ -255,6 +255,10 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             NavigationHelper.playOnMainPlayer(context,
                     Objects.requireNonNull(player.getPlayQueue()), true);
         }));
+        binding.skipButton.setOnClickListener(
+                makeOnClickListener(() -> player.getSponsorBlockController().onSkipClicked()));
+        binding.unskipButton.setOnClickListener(
+                makeOnClickListener(() -> player.getSponsorBlockController().onUnskipClicked()));
         binding.playWithKodi.setOnClickListener(makeOnClickListener(this::onPlayWithKodiClicked));
         binding.openInBrowser.setOnClickListener(makeOnClickListener(this::onOpenInBrowserClicked));
         binding.playerCloseButton.setOnClickListener(makeOnClickListener(() ->
@@ -319,6 +323,8 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         binding.share.setOnLongClickListener(null);
         binding.fullScreenButton.setOnClickListener(null);
         binding.screenRotationButton.setOnClickListener(null);
+        binding.skipButton.setOnClickListener(null);
+        binding.unskipButton.setOnClickListener(null);
         binding.playWithKodi.setOnClickListener(null);
         binding.openInBrowser.setOnClickListener(null);
         binding.playerCloseButton.setOnClickListener(null);
@@ -684,6 +690,11 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             Log.d(TAG, "onStopTrackingTouch() called with: seekBar = [" + seekBar + "]");
         }
 
+        final boolean isRewind = player.getExoPlayer() != null
+                && seekBar.getProgress() < player.getExoPlayer().getCurrentPosition();
+        if (isRewind) {
+            player.onNonGracedRewind();
+        }
         player.seekTo(seekBar.getProgress());
         if (player.getExoPlayer().getDuration() == seekBar.getProgress()) {
             player.getExoPlayer().play();
@@ -1106,6 +1117,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         super.onMetadataChanged(info);
 
         updateStreamRelatedViews();
+        player.onMarkSeekbarRequested(info);
 
         binding.titleTextView.setText(info.getName());
         binding.channelTextView.setText(info.getUploaderName());
