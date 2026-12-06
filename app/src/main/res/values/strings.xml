@@ -1007,4 +1007,6 @@
     <string name="description_up_vote_segment">Up-vote segment</string>
     <string name="description_down_vote_segment">Down-vote segment</string>
     <string name="description_skip_to_highlight">Skip to highlight</string>
+    <string name="ambient_mode_title">Ambient mode</string>
+    <string name="ambient_mode_summary">Cast a subtle real-time color glow from the video player in dark themes (Android 8.0+)</string>
 </resources>

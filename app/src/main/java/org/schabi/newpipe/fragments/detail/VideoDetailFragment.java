@@ -102,6 +102,7 @@ import org.schabi.newpipe.player.event.OnKeyDownListener;
 import org.schabi.newpipe.player.event.PlayerServiceExtendedEventListener;
 import org.schabi.newpipe.player.helper.PlayerHelper;
 import org.schabi.newpipe.player.helper.PlayerHolder;
+import org.schabi.newpipe.player.ui.AmbientModeHelper;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.PlayQueueItem;
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
@@ -263,6 +264,7 @@ public final class VideoDetailFragment
     private PlayerService playerService;
     private Player player;
     private final PlayerHolder playerHolder = PlayerHolder.getInstance();
+    private final AmbientModeHelper ambientModeHelper = new AmbientModeHelper();
 
     /*//////////////////////////////////////////////////////////////////////////
     // Service management
@@ -305,11 +307,13 @@ public final class VideoDetailFragment
             openVideoPlayerAutoFullscreen();
         }
         updateOverlayPlayQueueButtonVisibility();
+        ambientModeHelper.updateState();
     }
 
     @Override
     public void onPlayerDisconnected() {
         player = null;
+        ambientModeHelper.resetGlow();
         // the binding could be null at this point, if the app is finishing
         if (binding != null) {
             binding.overlayProgress.setVisibility(View.GONE);
@@ -382,6 +386,7 @@ public final class VideoDetailFragment
     @Override
     public void onPause() {
         super.onPause();
+        ambientModeHelper.updateState();
         if (currentWorker != null) {
             currentWorker.dispose();
         }
@@ -419,6 +424,7 @@ public final class VideoDetailFragment
         if (wasLoading.getAndSet(false) && !wasCleared()) {
             startLoading(false);
         }
+        ambientModeHelper.updateState();
     }
 
     @Override
@@ -471,6 +477,7 @@ public final class VideoDetailFragment
 
     @Override
     public void onDestroyView() {
+        ambientModeHelper.release();
         super.onDestroyView();
         binding = null;
     }
@@ -661,6 +668,26 @@ public final class VideoDetailFragment
         pageAdapter = new TabAdapter(getChildFragmentManager());
         binding.viewPager.setAdapter(pageAdapter);
         binding.tabLayout.setupWithViewPager(binding.viewPager);
+
+        ambientModeHelper.attach(
+                binding.detailContentRootLayout,
+                () -> isPlayerAvailable()
+                        ? player.UIs().get(VideoPlayerUi.class)
+                                .map(ui -> ui.getBinding().getRoot())
+                                .orElse(null)
+                        : null,
+                () -> isPlayerAvailable()
+                        ? player.UIs().get(VideoPlayerUi.class)
+                                .map(ui -> ui.getBinding().surfaceView)
+                                .orElse(null)
+                        : null,
+                () -> isAdded()
+                        && isResumed()
+                        && isPlayerAvailable()
+                        && player.videoPlayerSelected()
+                        && player.isPlaying(),
+                this::isFullscreen
+        );
 
         binding.detailThumbnailRootLayout.requestFocus();
 
@@ -1906,6 +1933,7 @@ public final class VideoDetailFragment
         }
         setOverlayPlayPauseImage(player != null && player.isPlaying());
         updateOverlayProgress();
+        ambientModeHelper.updateState();
 
         switch (state) {
             case Player.STATE_PLAYING:
@@ -1983,6 +2011,7 @@ public final class VideoDetailFragment
 
     @Override
     public void onServiceStopped() {
+        ambientModeHelper.resetGlow();
         // the binding could be null at this point, if the app is finishing
         if (binding != null) {
             setOverlayPlayPauseImage(false);
@@ -1998,6 +2027,7 @@ public final class VideoDetailFragment
     @Override
     public void onFullscreenStateChanged(final boolean fullscreen) {
         setupBrightness();
+        ambientModeHelper.updateState();
         if (!isPlayerAndPlayerServiceAvailable()
                 || player.UIs().get(MainPlayerUi.class).isEmpty()
                 || getRoot().map(View::getParent).isEmpty()) {

@@ -1572,4 +1572,5 @@
         <item>@string/sponsor_block_skip_mode_manual_value</item>
         <item>@string/sponsor_block_skip_mode_highlight_value</item>
     </string-array>
+    <string name="ambient_mode_key" translatable="false">ambient_mode_key</string>
 </resources>
