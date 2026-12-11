@@ -44,8 +44,8 @@ configure<ApplicationExtension> {
     namespace = "org.schabi.newpipe"
 
     defaultConfig {
-        applicationId = "apps.palmtree.ciarpipe"
-        resValue("string", "app_name", "CiarPipe")
+        applicationId = "apps.palmtree.coirpipe"
+        resValue("string", "app_name", "CoirPipe")
         minSdk = 23
         targetSdk = 35
 
@@ -71,17 +71,17 @@ configure<ApplicationExtension> {
             if (normalizedWorkingBranch.isEmpty() || workingBranch in defaultBranches) {
                 // default values when branch name could not be determined or is master or dev
                 applicationIdSuffix = ".debug"
-                resValue("string", "app_name", "CiarPipe Debug")
+                resValue("string", "app_name", "CoirPipe Debug")
             } else {
                 applicationIdSuffix = ".debug.$normalizedWorkingBranch"
-                resValue("string", "app_name", "CiarPipe $workingBranch")
+                resValue("string", "app_name", "CoirPipe $workingBranch")
             }
         }
 
         release {
             System.getProperty("packageSuffix")?.let { suffix ->
                 applicationIdSuffix = suffix
-                resValue("string", "app_name", "CiarPipe $suffix")
+                resValue("string", "app_name", "CoirPipe $suffix")
             }
             isMinifyEnabled = true
             isShrinkResources = true
