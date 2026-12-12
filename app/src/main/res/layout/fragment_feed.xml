@@ -89,6 +89,7 @@
 
     <Button
         android:id="@+id/new_items_loaded_button"
+        android:foreground="?attr/focused_selector"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_alignBottom="@id/swipeRefreshLayout"
