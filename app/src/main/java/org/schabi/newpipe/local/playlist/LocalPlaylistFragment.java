@@ -856,6 +856,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 new android.widget.CheckBox(requireContext());
         removePartiallyWatchedCheckbox.setText(
                 R.string.remove_watched_popup_partially_watched_streams);
+        KeyHelper.applyFocusForeground(removePartiallyWatchedCheckbox);
 
         // Wrap the checkbox in a container with dialog-like horizontal padding
         // so it aligns with the dialog title and message on the start side.
