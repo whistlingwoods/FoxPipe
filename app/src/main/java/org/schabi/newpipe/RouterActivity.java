@@ -504,6 +504,15 @@ public class RouterActivity extends AppCompatActivity {
 
         alertDialogChoice.show();
 
+        // FlipPipe: start D-pad focus on the preselected (or first)
+        // choice instead of nowhere, so Center has a known meaning
+        // and the D-pad walks the list from there.
+        final int focusPosition = selectedRadioPosition != -1 ? selectedRadioPosition : 0;
+        if (radioGroup.getChildCount() > focusPosition) {
+            final View focusTarget = radioGroup.getChildAt(focusPosition);
+            focusTarget.post(focusTarget::requestFocus);
+        }
+
         // FlipPipe: the focus overlay was TV-only upstream; a flip phone
         // is D-pad-only too, so it runs everywhere (it only draws while
         // not in touch mode).

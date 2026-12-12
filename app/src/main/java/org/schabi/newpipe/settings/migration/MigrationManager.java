@@ -8,6 +8,7 @@ import androidx.core.util.Consumer;
 
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.error.ErrorUtil;
+import org.schabi.newpipe.util.KeyHelper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -90,14 +91,20 @@ public final class MigrationManager {
     static AlertDialog createMigrationInfoDialog(@NonNull final Context uiContext,
                                                  @NonNull final String title,
                                                  @NonNull final String message) {
-        return new AlertDialog.Builder(uiContext)
+        final AlertDialog dialog = new AlertDialog.Builder(uiContext)
                 .setTitle(title)
                 .setMessage(message)
                 .setPositiveButton(R.string.ok, null)
-                .setOnDismissListener(dialog ->
+                .setOnDismissListener(dismissed ->
                         MigrationManager.onMigrationInfoDismissed(uiContext))
                 .setCancelable(false) // prevents the dialog from being dismissed accidentally
                 .create();
+
+        // FlipPipe: this dialog cannot be cancelled, so OK must be
+        // reachable and focused for D-pad users from the start.
+        dialog.setOnShowListener(
+                shown -> KeyHelper.focusDialogButton(dialog, AlertDialog.BUTTON_POSITIVE));
+        return dialog;
     }
 
 }

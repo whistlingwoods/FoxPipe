@@ -835,7 +835,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
      * After the user has made a choice, the playlist is shared.
      */
     private void createShareConfirmationDialog() {
-        new AlertDialog.Builder(requireContext())
+        // FlipPipe: start D-pad focus on the first share choice
+        // instead of nowhere.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(requireContext())
                 .setTitle(R.string.share_playlist)
                 .setCancelable(true)
                 .setPositiveButton(R.string.share_playlist_with_titles, (dialog, which) ->
@@ -847,7 +849,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 .setNegativeButton(R.string.share_playlist_with_list, (dialog, which) ->
                     sharePlaylist(JUST_URLS)
                 )
-                .show();
+                .show(), DialogInterface.BUTTON_POSITIVE);
     }
 
     /**

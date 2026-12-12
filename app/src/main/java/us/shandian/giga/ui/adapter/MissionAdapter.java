@@ -554,9 +554,11 @@ public class MissionAdapter extends Adapter<ViewHolder> implements Handler.Callb
             );
         }
 
-        builder.setNegativeButton(R.string.ok, (dialog, which) -> dialog.cancel())
+        // FlipPipe: focus OK, not Report, so Center just dismisses.
+        KeyHelper.focusDialogButton(builder
+                .setNegativeButton(R.string.ok, (dialog, which) -> dialog.cancel())
                 .setTitle(mission.storage.getName())
-                .show();
+                .show(), AlertDialog.BUTTON_NEGATIVE);
     }
 
     private void showError(DownloadMission mission, UserAction action, @StringRes int reason) {

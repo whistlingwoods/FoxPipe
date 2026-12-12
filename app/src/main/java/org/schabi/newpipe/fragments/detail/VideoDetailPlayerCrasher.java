@@ -26,6 +26,7 @@ import org.schabi.newpipe.R;
 import org.schabi.newpipe.databinding.ListRadioIconItemBinding;
 import org.schabi.newpipe.databinding.SingleChoiceDialogViewBinding;
 import org.schabi.newpipe.player.Player;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.ThemeHelper;
 
 import java.io.IOException;
@@ -122,6 +123,10 @@ public final class VideoDetailPlayerCrasher {
         }
 
         alertDialog.show();
+
+        // FlipPipe: focus Cancel, so Center cannot crash the player
+        // by accident; reaching an exception takes a deliberate move.
+        KeyHelper.focusDialogButton(alertDialog, AlertDialog.BUTTON_NEGATIVE);
     }
 
     /**

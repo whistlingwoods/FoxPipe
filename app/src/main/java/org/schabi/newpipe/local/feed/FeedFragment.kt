@@ -240,15 +240,22 @@ class FeedFragment : BaseStateFragment<FeedState>() {
                 else -> R.string.feed_use_dedicated_fetch_method_enable_button
             }
 
-            AlertDialog.Builder(requireContext())
-                .setMessage(R.string.feed_use_dedicated_fetch_method_help_text)
-                .setNeutralButton(enableDisableButtonText) { _, _ ->
-                    sharedPreferences.edit {
-                        putBoolean(getString(R.string.feed_use_dedicated_fetch_method_key), !usingDedicatedMethod)
+            // FlipPipe: focus OK, the safe way out of the help text.
+            KeyHelper.focusDialogButton(
+                AlertDialog.Builder(requireContext())
+                    .setMessage(R.string.feed_use_dedicated_fetch_method_help_text)
+                    .setNeutralButton(enableDisableButtonText) { _, _ ->
+                        sharedPreferences.edit {
+                            putBoolean(
+                                getString(R.string.feed_use_dedicated_fetch_method_key),
+                                !usingDedicatedMethod
+                            )
+                        }
                     }
-                }
-                .setPositiveButton(resources.getString(R.string.ok), null)
-                .show()
+                    .setPositiveButton(resources.getString(R.string.ok), null)
+                    .show(),
+                AlertDialog.BUTTON_POSITIVE
+            )
             return true
         } else if (item.itemId == R.id.menu_item_feed_refresh) {
             // FlipPipe: same reload as pull-to-refresh / the refresh
