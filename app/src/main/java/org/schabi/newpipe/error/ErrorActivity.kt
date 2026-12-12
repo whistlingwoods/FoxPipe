@@ -155,21 +155,28 @@ class ErrorActivity : AppCompatActivity() {
     }
 
     private fun openPrivacyPolicyDialog(context: Context, action: String) {
-        AlertDialog.Builder(context)
-            .setIcon(android.R.drawable.ic_dialog_alert)
-            .setTitle(R.string.privacy_policy_title)
-            .setMessage(R.string.start_accept_privacy_policy)
-            .setCancelable(false)
-            .setNeutralButton(R.string.read_privacy_policy) { _, _ ->
-                ShareUtils.openUrlInApp(context, context.getString(R.string.privacy_policy_url))
-            }
-            .setPositiveButton(R.string.accept) { _, _ ->
-                if (action == "GITHUB") { // open the FlipPipe issue page on GitHub
-                    ShareUtils.openUrlInApp(this, ERROR_GITHUB_ISSUE_URL)
+        // FlipPipe: focus Decline, so Center cannot accept by accident.
+        KeyHelper.focusDialogButton(
+            AlertDialog.Builder(context)
+                .setIcon(android.R.drawable.ic_dialog_alert)
+                .setTitle(R.string.privacy_policy_title)
+                .setMessage(R.string.start_accept_privacy_policy)
+                .setCancelable(false)
+                .setNeutralButton(R.string.read_privacy_policy) { _, _ ->
+                    ShareUtils.openUrlInApp(
+                        context,
+                        context.getString(R.string.privacy_policy_url)
+                    )
                 }
-            }
-            .setNegativeButton(R.string.decline, null)
-            .show()
+                .setPositiveButton(R.string.accept) { _, _ ->
+                    if (action == "GITHUB") { // open the FlipPipe issue page on GitHub
+                        ShareUtils.openUrlInApp(this, ERROR_GITHUB_ISSUE_URL)
+                    }
+                }
+                .setNegativeButton(R.string.decline, null)
+                .show(),
+            AlertDialog.BUTTON_NEGATIVE
+        )
     }
 
     private fun formErrorText(stacktrace: Array<String>): String {

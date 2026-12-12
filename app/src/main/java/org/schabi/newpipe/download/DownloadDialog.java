@@ -760,11 +760,11 @@ public class DownloadDialog extends DialogFragment
     }
 
     private void showFailedDialog(@StringRes final int msg) {
-        new AlertDialog.Builder(context)
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(context)
                 .setTitle(R.string.general_error)
                 .setMessage(msg)
                 .setNegativeButton(getString(R.string.ok), null)
-                .show();
+                .show(), AlertDialog.BUTTON_NEGATIVE);
     }
 
     private void launchDirectoryPicker(final ActivityResultLauncher<Intent> launcher) {

@@ -1124,6 +1124,7 @@ public class MainActivity extends AppCompatActivity {
             // buttons, but we want it to close only when positive button is pressed
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
                     .setOnClickListener(v -> ShareUtils.openUrlInBrowser(this, detailsUrl));
+            KeyHelper.focusDialogButton(dialog, AlertDialog.BUTTON_POSITIVE);
         }
     }
 
@@ -1170,5 +1171,6 @@ public class MainActivity extends AppCompatActivity {
         final var blogpostUrl = "https://newpipe.net/blog/pinned/announcement/drop-android-5/";
         dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                 .setOnClickListener(v -> ShareUtils.openUrlInBrowser(this, blogpostUrl));
+        KeyHelper.focusDialogButton(dialog, AlertDialog.BUTTON_POSITIVE);
     }
 }
