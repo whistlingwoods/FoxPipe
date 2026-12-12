@@ -8,6 +8,7 @@ import android.graphics.drawable.Drawable;
 import android.util.TypedValue;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
@@ -303,6 +304,36 @@ public final class KeyHelper {
                         retry.itemView.requestFocus();
                     }
                 });
+            }
+        });
+    }
+
+    /**
+     * Put D-pad focus on the first item of a list whose results just
+     * arrived, but only when nothing meaningful holds focus yet.
+     * Lists opened with focus nowhere on first load, so the first
+     * D-pad press landed wherever focus search happened to go instead
+     * of moving through the results. A focused leaf control (toolbar
+     * button, mini-player, text field) keeps focus; a focused
+     * container means focus is effectively nowhere. Posted so callers
+     * that add items after invoking this have finished, and rechecked
+     * then in case focus moved meanwhile.
+     *
+     * @param activity     the hosting activity, for its current focus
+     * @param recyclerView the list whose first item should take focus
+     */
+    public static void focusFirstItemIfUnfocused(final Activity activity,
+                                                 final RecyclerView recyclerView) {
+        if (activity == null || recyclerView == null) {
+            return;
+        }
+        recyclerView.post(() -> {
+            if (!recyclerView.isShown() || recyclerView.getFocusedChild() != null) {
+                return;
+            }
+            final View focused = activity.getCurrentFocus();
+            if (focused == null || focused instanceof ViewGroup) {
+                focusFirstItem(recyclerView);
             }
         });
     }

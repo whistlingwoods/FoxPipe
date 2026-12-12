@@ -450,6 +450,11 @@ class FeedFragment : BaseStateFragment<FeedState>() {
             oldOldestSubscriptionUpdate?.run {
                 highlightNewItemsAfter(oldOldestSubscriptionUpdate)
             }
+            // FlipPipe: feed opened with D-pad focus nowhere on first
+            // load; start on the first item once items are bound.
+            if (isResumed) {
+                KeyHelper.focusFirstItemIfUnfocused(activity, feedBinding.itemsList)
+            }
         }
 
         listState?.run {

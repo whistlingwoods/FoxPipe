@@ -380,6 +380,12 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
                     binding.itemsList.layoutManager?.onRestoreInstanceState(itemsListState)
                     itemsListState = null
                 }
+
+                // FlipPipe: subscriptions opened with D-pad focus
+                // nowhere on first load; start on the first item.
+                if (isResumed) {
+                    KeyHelper.focusFirstItemIfUnfocused(activity, binding.itemsList)
+                }
             }
 
             is SubscriptionState.ErrorState -> {

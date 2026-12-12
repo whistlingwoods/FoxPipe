@@ -11,7 +11,6 @@ import android.util.Log;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.View;
-import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -465,28 +464,12 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
     public void handleResult(@NonNull final I result) {
         super.handleResult(result);
 
-        // FlipPipe: when results land and nothing holds D-pad focus
-        // (first load, or search cleared focus when the keyboard hid),
-        // put focus on the first item so the next D-pad press moves
-        // through the list instead of landing wherever focus search
-        // happens to go. A focused leaf control (toolbar button,
-        // mini-player, text field) keeps focus; a focused container
-        // means focus is effectively nowhere. Posted so subclasses
-        // that add items after calling super have finished, and
-        // rechecked then in case focus moved meanwhile.
-        if (itemsList == null) {
-            return;
+        // FlipPipe: first load (or search clearing focus when the
+        // keyboard hid) left D-pad focus nowhere; start on the first
+        // item instead. See KeyHelper.focusFirstItemIfUnfocused.
+        if (isResumed()) {
+            KeyHelper.focusFirstItemIfUnfocused(activity, itemsList);
         }
-        itemsList.post(() -> {
-            if (!isResumed() || activity == null || !itemsList.isShown()
-                    || itemsList.getFocusedChild() != null) {
-                return;
-            }
-            final View focused = activity.getCurrentFocus();
-            if (focused == null || focused instanceof ViewGroup) {
-                KeyHelper.focusFirstItem(itemsList);
-            }
-        });
     }
 
     @Override
