@@ -522,9 +522,9 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
             }
         };
 
-        new AlertDialog.Builder(activity)
+        KeyHelper.focusDialogList(new AlertDialog.Builder(activity)
                 .setItems(items.toArray(new String[0]), action)
-                .show();
+                .show(), 0);
     }
 
     private void addMoveItems(final ArrayList<String> items, final LocalItem item,
@@ -596,9 +596,9 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
             }
         };
 
-        new AlertDialog.Builder(activity)
+        KeyHelper.focusDialogList(new AlertDialog.Builder(activity)
                 .setItems(items.toArray(new String[0]), action)
-                .show();
+                .show(), 0);
     }
 
     private void showRenameDialog(final PlaylistMetadataEntry selectedItem) {

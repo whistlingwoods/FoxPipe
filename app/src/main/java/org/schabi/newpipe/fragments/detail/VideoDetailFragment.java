@@ -2314,6 +2314,7 @@ public final class VideoDetailFragment
                         false
                 );
 
+        int focusPosition = 0;
         if (videoStreamsForExternalPlayers.isEmpty()) {
             builder.setMessage(R.string.no_video_streams_available_for_external_players);
             builder.setPositiveButton(R.string.ok, null);
@@ -2324,6 +2325,7 @@ public final class VideoDetailFragment
             final CharSequence[] resolutions = videoStreamsForExternalPlayers.stream()
                     .map(VideoStream::getResolution).toArray(CharSequence[]::new);
 
+            focusPosition = selectedVideoStreamIndexForExternalPlayers;
             builder.setSingleChoiceItems(resolutions, selectedVideoStreamIndexForExternalPlayers,
                     null);
             builder.setNegativeButton(R.string.cancel, null);
@@ -2339,7 +2341,8 @@ public final class VideoDetailFragment
                         videoStreamsForExternalPlayers.get(index));
             });
         }
-        builder.show();
+        // FlipPipe: land D-pad focus on the preselected quality.
+        KeyHelper.focusDialogList(builder.show(), focusPosition);
     }
 
     private void showExternalAudioPlaybackDialog() {
@@ -2364,7 +2367,7 @@ public final class VideoDetailFragment
                     .map(audioStream -> Localization.audioTrackName(activity, audioStream))
                     .toArray(CharSequence[]::new);
 
-            new AlertDialog.Builder(activity)
+            KeyHelper.focusDialogList(new AlertDialog.Builder(activity)
                     .setTitle(R.string.select_audio_track_external_players)
                     .setNeutralButton(R.string.open_in_browser, (dialog, i) ->
                             ShareUtils.openUrlInBrowser(requireActivity(), url))
@@ -2375,7 +2378,7 @@ public final class VideoDetailFragment
                                 .getCheckedItemPosition();
                         startOnExternalPlayer(activity, currentInfo, audioTracks.get(index));
                     })
-                    .show();
+                    .show(), selectedAudioStream);
         }
     }
 

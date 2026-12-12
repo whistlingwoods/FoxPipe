@@ -9,10 +9,12 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
+import android.widget.ListView;
 import android.widget.PopupMenu;
 import android.widget.Spinner;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -300,6 +302,31 @@ public final class KeyHelper {
                     }
                 });
             }
+        });
+    }
+
+    /**
+     * Put D-pad focus on a known item of an AlertDialog list (context
+     * menus, single/multi-choice pickers) as it opens. These dialogs
+     * open with focus nowhere upstream, so the first D-pad press
+     * landed wherever focus search happened to go instead of on a
+     * choice, and Center could activate nothing - or the wrong
+     * button. Call with the dialog returned by show().
+     *
+     * @param dialog   the shown dialog whose list should take focus
+     * @param position the item to select, clamped to the list
+     */
+    public static void focusDialogList(final AlertDialog dialog, final int position) {
+        final ListView listView = dialog.getListView();
+        if (listView == null) {
+            return;
+        }
+        listView.post(() -> {
+            final int count = listView.getCount();
+            if (count > 0) {
+                listView.setSelection(Math.max(0, Math.min(position, count - 1)));
+            }
+            listView.requestFocus();
         });
     }
 

@@ -77,6 +77,7 @@ import org.schabi.newpipe.local.feed.item.StreamItem
 import org.schabi.newpipe.local.feed.service.FeedLoadService
 import org.schabi.newpipe.local.subscription.SubscriptionManager
 import org.schabi.newpipe.util.DeviceUtils
+import org.schabi.newpipe.util.KeyHelper
 import org.schabi.newpipe.util.Localization
 import org.schabi.newpipe.util.NavigationHelper
 import org.schabi.newpipe.util.ThemeHelper.getGridSpanCountStreams
@@ -276,18 +277,21 @@ class FeedFragment : BaseStateFragment<FeedState>() {
             viewModel.getShowFutureItemsFromPreferences()
         )
 
-        AlertDialog.Builder(requireContext())
-            .setTitle(R.string.feed_hide_streams_title)
-            .setMultiChoiceItems(dialogItems, checkedDialogItems) { _, which, isChecked ->
-                checkedDialogItems[which] = isChecked
-            }
-            .setPositiveButton(R.string.ok) { _, _ ->
-                viewModel.setSaveShowPlayedItems(checkedDialogItems[0])
-                viewModel.setSaveShowPartiallyPlayedItems(checkedDialogItems[1])
-                viewModel.setSaveShowFutureItems(checkedDialogItems[2])
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        KeyHelper.focusDialogList(
+            AlertDialog.Builder(requireContext())
+                .setTitle(R.string.feed_hide_streams_title)
+                .setMultiChoiceItems(dialogItems, checkedDialogItems) { _, which, isChecked ->
+                    checkedDialogItems[which] = isChecked
+                }
+                .setPositiveButton(R.string.ok) { _, _ ->
+                    viewModel.setSaveShowPlayedItems(checkedDialogItems[0])
+                    viewModel.setSaveShowPartiallyPlayedItems(checkedDialogItems[1])
+                    viewModel.setSaveShowFutureItems(checkedDialogItems[2])
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show(),
+            0
+        )
     }
 
     override fun onDestroyOptionsMenu() {
