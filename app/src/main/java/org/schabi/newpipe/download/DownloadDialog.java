@@ -992,7 +992,10 @@ public class DownloadDialog extends DialogFragment
                     break;
             }
 
-            askDialog.show();
+            // FlipPipe: focus Cancel, so Center cannot overwrite or
+            // forget the existing download by accident.
+            KeyHelper.focusDialogButton(askDialog.show(),
+                    AlertDialog.BUTTON_NEGATIVE);
             return;
         }
 
@@ -1036,7 +1039,9 @@ public class DownloadDialog extends DialogFragment
             }
         });
 
-        askDialog.show();
+        // FlipPipe: focus Cancel, as above.
+        KeyHelper.focusDialogButton(askDialog.show(),
+                AlertDialog.BUTTON_NEGATIVE);
     }
 
     private void continueSelectedDownload(@NonNull final StoredFileHelper storage) {

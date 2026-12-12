@@ -3,7 +3,6 @@ package org.schabi.newpipe.settings;
 import static org.schabi.newpipe.extractor.utils.Utils.isBlank;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -31,6 +30,7 @@ import org.schabi.newpipe.settings.export.BackupFileLocator;
 import org.schabi.newpipe.settings.export.ImportExportManager;
 import org.schabi.newpipe.streams.io.NoFileManagerSafeGuard;
 import org.schabi.newpipe.streams.io.StoredFileHelper;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.ZipHelper;
 
@@ -105,7 +105,8 @@ public class BackupRestoreSettingsFragment extends BasePreferenceFragment {
         // A dialogue will pop up to confirm if user intends to reset all settings
         resetSettings.setOnPreferenceClickListener(preference -> {
             // Show Alert Dialogue
-            final AlertDialog.Builder builder = new AlertDialog.Builder(getContext());
+            final androidx.appcompat.app.AlertDialog.Builder builder =
+                    new androidx.appcompat.app.AlertDialog.Builder(requireContext());
             builder.setMessage(R.string.reset_all_settings);
             builder.setCancelable(true);
             builder.setPositiveButton(R.string.ok, (dialogInterface, i) -> {
@@ -121,8 +122,10 @@ public class BackupRestoreSettingsFragment extends BasePreferenceFragment {
             });
             builder.setNegativeButton(R.string.cancel, (dialogInterface, i) -> {
             });
-            final AlertDialog alertDialog = builder.create();
-            alertDialog.show();
+            // FlipPipe: focus Cancel, so Center cannot reset all
+            // settings by accident.
+            KeyHelper.focusDialogButton(builder.show(),
+                    androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE);
             return true;
         });
 
@@ -162,13 +165,17 @@ public class BackupRestoreSettingsFragment extends BasePreferenceFragment {
             final StoredFileHelper file = new StoredFileHelper(
                     requireContext(), result.getData().getData(), ZIP_MIME_TYPE);
 
-            new androidx.appcompat.app.AlertDialog.Builder(requireActivity())
-                    .setMessage(R.string.override_current_data)
-                    .setPositiveButton(R.string.ok, (d, id) ->
-                            importDatabase(file, lastImportDataUri))
-                    .setNegativeButton(R.string.cancel, (d, id) ->
-                            d.cancel())
-                    .show();
+            // FlipPipe: focus Cancel, so Center cannot overwrite the
+            // current data by accident.
+            KeyHelper.focusDialogButton(
+                    new androidx.appcompat.app.AlertDialog.Builder(requireActivity())
+                            .setMessage(R.string.override_current_data)
+                            .setPositiveButton(R.string.ok, (d, id) ->
+                                    importDatabase(file, lastImportDataUri))
+                            .setNegativeButton(R.string.cancel, (d, id) ->
+                                    d.cancel())
+                            .show(),
+                    androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE);
         }
     }
 
@@ -211,34 +218,39 @@ public class BackupRestoreSettingsFragment extends BasePreferenceFragment {
             // if settings file exist, ask if it should be imported.
             final boolean hasJsonPrefs = manager.exportHasJsonPrefs(file);
             if (hasJsonPrefs || manager.exportHasSerializedPrefs(file)) {
-                new androidx.appcompat.app.AlertDialog.Builder(requireContext())
-                        .setTitle(R.string.import_settings)
-                        .setMessage(hasJsonPrefs ? null : requireContext()
-                                .getString(R.string.import_settings_vulnerable_format))
-                        .setOnDismissListener(dialog -> finishImport(importDataUri))
-                        .setNegativeButton(R.string.cancel, (dialog, which) -> {
-                            dialog.dismiss();
-                            finishImport(importDataUri);
-                        })
-                        .setPositiveButton(R.string.ok, (dialog, which) -> {
-                            dialog.dismiss();
-                            final Context context = requireContext();
-                            final SharedPreferences prefs = PreferenceManager
-                                    .getDefaultSharedPreferences(context);
-                            try {
-                                if (hasJsonPrefs) {
-                                    manager.loadJsonPrefs(file, prefs);
-                                } else {
-                                    manager.loadSerializedPrefs(file, prefs);
-                                }
-                            } catch (IOException | ClassNotFoundException | JsonParserException e) {
-                                createErrorNotification(e, "Importing preferences");
-                                return;
-                            }
-                            cleanImport(context, prefs);
-                            finishImport(importDataUri);
-                        })
-                        .show();
+                // FlipPipe: focus Cancel, so Center cannot replace the
+                // current settings by accident.
+                KeyHelper.focusDialogButton(
+                        new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                                .setTitle(R.string.import_settings)
+                                .setMessage(hasJsonPrefs ? null : requireContext()
+                                        .getString(R.string.import_settings_vulnerable_format))
+                                .setOnDismissListener(dialog -> finishImport(importDataUri))
+                                .setNegativeButton(R.string.cancel, (dialog, which) -> {
+                                    dialog.dismiss();
+                                    finishImport(importDataUri);
+                                })
+                                .setPositiveButton(R.string.ok, (dialog, which) -> {
+                                    dialog.dismiss();
+                                    final Context context = requireContext();
+                                    final SharedPreferences prefs = PreferenceManager
+                                            .getDefaultSharedPreferences(context);
+                                    try {
+                                        if (hasJsonPrefs) {
+                                            manager.loadJsonPrefs(file, prefs);
+                                        } else {
+                                            manager.loadSerializedPrefs(file, prefs);
+                                        }
+                                    } catch (IOException | ClassNotFoundException
+                                            | JsonParserException e) {
+                                        createErrorNotification(e, "Importing preferences");
+                                        return;
+                                    }
+                                    cleanImport(context, prefs);
+                                    finishImport(importDataUri);
+                                })
+                                .show(),
+                        androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE);
             } else {
                 finishImport(importDataUri);
             }

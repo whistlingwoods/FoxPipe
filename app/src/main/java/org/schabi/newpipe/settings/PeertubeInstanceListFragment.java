@@ -170,7 +170,9 @@ public class PeertubeInstanceListFragment extends Fragment {
 
     private void restoreDefaults() {
         final Context context = requireContext();
-        new AlertDialog.Builder(context)
+        // FlipPipe: focus Cancel, so Center cannot restore defaults
+        // by accident.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(context)
                 .setTitle(R.string.restore_defaults)
                 .setMessage(R.string.restore_defaults_confirmation)
                 .setNegativeButton(R.string.cancel, null)
@@ -179,7 +181,7 @@ public class PeertubeInstanceListFragment extends Fragment {
                     selectInstance(PeertubeInstance.DEFAULT_INSTANCE);
                     instanceListAdapter.submitList(PeertubeHelper.getInstanceList(context));
                 })
-                .show();
+                .show(), AlertDialog.BUTTON_NEGATIVE);
     }
 
     private void showAddItemDialog(final Context c) {

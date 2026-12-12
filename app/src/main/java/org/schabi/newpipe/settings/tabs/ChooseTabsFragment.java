@@ -129,7 +129,9 @@ public class ChooseTabsFragment extends Fragment {
     }
 
     private void restoreDefaults() {
-        new AlertDialog.Builder(requireContext())
+        // FlipPipe: focus Cancel, so Center cannot restore defaults
+        // by accident.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(requireContext())
                 .setTitle(R.string.restore_defaults)
                 .setMessage(R.string.restore_defaults_confirmation)
                 .setNegativeButton(R.string.cancel, null)
@@ -138,7 +140,7 @@ public class ChooseTabsFragment extends Fragment {
                     updateTabList();
                     selectedTabsAdapter.notifyDataSetChanged();
                 })
-                .show();
+                .show(), AlertDialog.BUTTON_NEGATIVE);
     }
 
     private void initButton(final View rootView) {

@@ -569,13 +569,15 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     }
 
     private void openRemoveDuplicatesDialog() {
-        new AlertDialog.Builder(this.getActivity())
+        // FlipPipe: focus Cancel, so Center cannot remove duplicates
+        // by accident.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(this.getActivity())
                 .setTitle(R.string.remove_duplicates_title)
                 .setMessage(R.string.remove_duplicates_message)
                 .setPositiveButton(R.string.ok, (dialog, i) ->
                         removeDuplicatesInPlaylist())
                 .setNeutralButton(R.string.cancel, null)
-                .show();
+                .show(), DialogInterface.BUTTON_NEUTRAL);
     }
 
     private void removeDuplicatesInPlaylist() {
