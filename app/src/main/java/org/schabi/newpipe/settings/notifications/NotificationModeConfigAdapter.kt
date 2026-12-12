@@ -29,11 +29,13 @@ class NotificationModeConfigAdapter(
         holder.bind(currentList[position])
     }
 
-    fun update(newData: List<SubscriptionEntity>) {
+    fun update(newData: List<SubscriptionEntity>, onCommitted: (() -> Unit)? = null) {
         val items = newData.map {
             SubscriptionItem(it.uid, it.name!!, it.notificationMode, it.serviceId, it.url!!)
         }
-        submitList(items)
+        // FlipPipe: submitList is async; the commit callback lets the
+        // fragment land D-pad focus once the rows actually exist.
+        submitList(items) { onCommitted?.invoke() }
     }
 
     inner class SubscriptionHolder(
