@@ -312,15 +312,33 @@ public class DownloadDialog extends DialogFragment
         dialogBinding.audioStreamSpinner.setOnItemSelectedListener(this);
         dialogBinding.audioTrackSpinner.setOnItemSelectedListener(this);
         dialogBinding.videoAudioGroup.setOnCheckedChangeListener(this);
+        // FlipPipe: D-pad left/right steps a focused spinner's
+        // selection (quality, audio stream, audio track) directly;
+        // Center still opens its dropdown.
+        KeyHelper.installSpinnerKeys(dialogBinding.qualitySpinner,
+                dialogBinding.audioStreamSpinner, dialogBinding.audioTrackSpinner);
 
         initToolbar(dialogBinding.toolbarLayout.toolbar);
         setupDownloadOptions();
+        // FlipPipe: open with D-pad focus on the checked download
+        // type, not wherever focus search lands first (the file-name
+        // field, with its keypad IME, or the toolbar). From there
+        // Down walks type, spinner, and threads in layout order.
+        final int checkedId = dialogBinding.videoAudioGroup.getCheckedRadioButtonId();
+        final View checkedButton = checkedId == View.NO_ID
+                ? null : dialogBinding.videoAudioGroup.findViewById(checkedId);
+        if (checkedButton != null) {
+            dialogBinding.getRoot().post(checkedButton::requestFocus);
+        }
 
         prefs = PreferenceManager.getDefaultSharedPreferences(requireContext());
 
         final int threads = prefs.getInt(getString(R.string.default_download_threads), 1);
         dialogBinding.threadsCount.setText(String.valueOf(threads));
         dialogBinding.threads.setProgress(threads - 1);
+        // FlipPipe: D-pad left/right steps the thread count by one,
+        // not SeekBar's default max/20 jump.
+        dialogBinding.threads.setKeyProgressIncrement(1);
         dialogBinding.threads.setOnSeekBarChangeListener(new SimpleOnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(@NonNull final SeekBar seekbar,

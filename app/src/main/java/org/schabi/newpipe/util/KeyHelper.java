@@ -10,6 +10,7 @@ import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.PopupMenu;
+import android.widget.Spinner;
 import android.widget.Toast;
 
 import androidx.core.content.ContextCompat;
@@ -597,6 +598,40 @@ public final class KeyHelper {
                     return v.performLongClick();
                 }
                 return false;
+            });
+        }
+    }
+
+    /**
+     * FlipPipe: D-pad left/right on a focused spinner steps its
+     * selection directly, clamped at both ends, instead of only
+     * opening the dropdown on Center and hunting through it. The
+     * selection listener fires exactly as for a dropdown pick, so
+     * dependent UI (file name, sizes, track visibility) follows.
+     * Center still opens the dropdown for jumping further.
+     *
+     * @param spinners the spinners to make left/right-steppable
+     */
+    public static void installSpinnerKeys(final Spinner... spinners) {
+        for (final Spinner spinner : spinners) {
+            spinner.setOnKeyListener((v, keyCode, event) -> {
+                if (event.getAction() != KeyEvent.ACTION_DOWN
+                        || (keyCode != KeyEvent.KEYCODE_DPAD_LEFT
+                        && keyCode != KeyEvent.KEYCODE_DPAD_RIGHT)) {
+                    return false;
+                }
+                final int count = spinner.getCount();
+                if (count <= 1) {
+                    return true;
+                }
+                final int current = spinner.getSelectedItemPosition();
+                final int next = keyCode == KeyEvent.KEYCODE_DPAD_LEFT
+                        ? Math.max(0, current - 1)
+                        : Math.min(count - 1, current + 1);
+                if (next != current) {
+                    spinner.setSelection(next);
+                }
+                return true;
             });
         }
     }
