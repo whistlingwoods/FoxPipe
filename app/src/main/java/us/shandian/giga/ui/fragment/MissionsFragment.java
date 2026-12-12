@@ -256,6 +256,11 @@ public class MissionsFragment extends Fragment {
             mSwitch.setTitle(mLinear ? R.string.grid : R.string.list);
             mPrefs.edit().putBoolean("linear", mLinear).apply();
         }
+
+        // FlipPipe: downloads opened (and switched list/grid) with
+        // D-pad focus nowhere; start on the first mission when
+        // nothing meaningful holds focus.
+        KeyHelper.focusFirstItemIfUnfocused(getActivity(), mList);
     }
 
     private void setAdapterButtons() {

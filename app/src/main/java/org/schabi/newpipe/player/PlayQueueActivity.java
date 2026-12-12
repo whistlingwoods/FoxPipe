@@ -391,6 +391,12 @@ public final class PlayQueueActivity extends AppCompatActivity
         } else {
             queueControlBinding.playQueue.scrollToPosition(currentPlayingIndex);
         }
+        // FlipPipe: the queue opened with D-pad focus nowhere, so the
+        // first press landed wherever focus search went. Land on the
+        // current track when nothing meaningful holds focus; a focused
+        // control or queue item keeps focus on track changes.
+        KeyHelper.focusItemIfUnfocused(this, queueControlBinding.playQueue,
+                currentPlayingIndex);
     }
 
     private void updateQueueTime(final int currentProgress) {

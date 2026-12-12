@@ -289,19 +289,43 @@ public final class KeyHelper {
      * @param recyclerView the list whose first item should take focus
      */
     public static void focusFirstItem(final RecyclerView recyclerView) {
+        focusItem(recyclerView, 0);
+    }
+
+    /**
+     * Put D-pad focus on a given item of a list, scrolling it into
+     * view first when it has no holder yet (the play queue's current
+     * track can sit far below the fold). Posts until the holder
+     * exists, since the list may only become visible with its data.
+     *
+     * @param recyclerView the list whose item should take focus
+     * @param position     the adapter position to focus
+     */
+    public static void focusItem(final RecyclerView recyclerView, final int position) {
+        if (recyclerView == null || position < 0) {
+            return;
+        }
         recyclerView.post(() -> {
             final RecyclerView.ViewHolder holder =
-                    recyclerView.findViewHolderForAdapterPosition(0);
-            if (holder != null) {
+                    recyclerView.findViewHolderForAdapterPosition(position);
+            if (holder != null && holder.itemView.isFocusable()) {
                 holder.itemView.requestFocus();
+            } else if (holder != null && recyclerView.getAdapter() != null
+                    && position + 1 < recyclerView.getAdapter().getItemCount()) {
+                // A non-focusable row (e.g. the downloads section
+                // header at position 0): start on the next item.
+                focusItem(recyclerView, position + 1);
             } else if (recyclerView.getVisibility() == View.VISIBLE
                     && recyclerView.getAdapter() != null
-                    && recyclerView.getAdapter().getItemCount() > 0) {
+                    && position < recyclerView.getAdapter().getItemCount()) {
+                recyclerView.scrollToPosition(position);
                 recyclerView.post(() -> {
                     final RecyclerView.ViewHolder retry =
-                            recyclerView.findViewHolderForAdapterPosition(0);
-                    if (retry != null) {
+                            recyclerView.findViewHolderForAdapterPosition(position);
+                    if (retry != null && retry.itemView.isFocusable()) {
                         retry.itemView.requestFocus();
+                    } else if (retry != null) {
+                        focusItem(recyclerView, position + 1);
                     }
                 });
             }
@@ -324,6 +348,24 @@ public final class KeyHelper {
      */
     public static void focusFirstItemIfUnfocused(final Activity activity,
                                                  final RecyclerView recyclerView) {
+        focusItemIfUnfocused(activity, recyclerView, 0);
+    }
+
+    /**
+     * Put D-pad focus on a given item of a list, but only when
+     * nothing meaningful holds focus yet; see
+     * {@link #focusFirstItemIfUnfocused} for the rule. The play
+     * queue uses this to land on the current track when it opens
+     * with focus nowhere, without stealing focus from its controls
+     * on later track changes.
+     *
+     * @param activity     the hosting activity, for its current focus
+     * @param recyclerView the list whose item should take focus
+     * @param position     the adapter position to focus
+     */
+    public static void focusItemIfUnfocused(final Activity activity,
+                                            final RecyclerView recyclerView,
+                                            final int position) {
         if (activity == null || recyclerView == null) {
             return;
         }
@@ -333,7 +375,7 @@ public final class KeyHelper {
             }
             final View focused = activity.getCurrentFocus();
             if (focused == null || focused instanceof ViewGroup) {
-                focusFirstItem(recyclerView);
+                focusItem(recyclerView, position);
             }
         });
     }
