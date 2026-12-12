@@ -95,7 +95,13 @@ public class PeertubeInstanceListFragment extends Fragment {
 
         instanceListAdapter = new InstanceListAdapter(requireContext(), itemTouchHelper);
         binding.instances.setAdapter(instanceListAdapter);
-        instanceListAdapter.submitList(PeertubeHelper.getInstanceList(requireContext()));
+        // FlipPipe: once the instances are in, start D-pad focus on
+        // the first one instead of nowhere.
+        instanceListAdapter.submitList(PeertubeHelper.getInstanceList(requireContext()), () -> {
+            if (binding != null) {
+                KeyHelper.focusFirstItemIfUnfocused(getActivity(), binding.instances);
+            }
+        });
     }
 
     @Override

@@ -63,6 +63,13 @@ public final class PreferenceSearchResultHighlighter {
                     final RecyclerView.ViewHolder holder =
                             recyclerView.findViewHolderForAdapterPosition(position);
                     if (holder != null) {
+                        // FlipPipe: land D-pad focus on the setting the
+                        // search found, not just flash it - otherwise
+                        // focus stays on the first row of the screen
+                        // while the found setting is scrolled into view.
+                        if (holder.itemView.isFocusable()) {
+                            holder.itemView.requestFocus();
+                        }
                         final Drawable background = holder.itemView.getBackground();
                         if (background instanceof RippleDrawable) {
                             showRippleAnimation((RippleDrawable) background);

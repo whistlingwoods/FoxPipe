@@ -85,6 +85,8 @@ public class ChooseTabsFragment extends Fragment {
 
         selectedTabsAdapter = new SelectedTabsAdapter(requireContext(), itemTouchHelper);
         listSelectedTabs.setAdapter(selectedTabsAdapter);
+        // FlipPipe: start D-pad focus on the first tab, not nowhere.
+        KeyHelper.focusFirstItemIfUnfocused(getActivity(), listSelectedTabs);
     }
 
     @Override
