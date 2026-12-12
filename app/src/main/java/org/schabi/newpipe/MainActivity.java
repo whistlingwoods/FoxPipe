@@ -486,6 +486,10 @@ public class MainActivity extends AppCompatActivity {
                 R.layout.instance_spinner_item, items);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinner.setAdapter(adapter);
+        // FlipPipe: D-pad left/right steps the instance directly,
+        // like the download dialog spinners; Center still opens the
+        // dropdown. Stepping fires the same selection listener.
+        KeyHelper.installSpinnerKeys(spinner);
         spinner.setSelection(defaultSelect, false);
         spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
