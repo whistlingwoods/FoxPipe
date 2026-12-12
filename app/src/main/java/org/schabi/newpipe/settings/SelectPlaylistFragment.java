@@ -27,6 +27,7 @@ import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.error.UserAction;
 import org.schabi.newpipe.local.playlist.LocalPlaylistManager;
 import org.schabi.newpipe.local.playlist.RemotePlaylistManager;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.image.CoilHelper;
 
 import java.util.List;
@@ -101,6 +102,10 @@ public class SelectPlaylistFragment extends DialogFragment {
         progressBar.setVisibility(View.GONE);
         emptyView.setVisibility(newPlaylists.isEmpty() ? View.VISIBLE : View.GONE);
         recyclerView.setVisibility(newPlaylists.isEmpty() ? View.GONE : View.VISIBLE);
+        // FlipPipe: D-pad focus starts on the first playlist.
+        if (!newPlaylists.isEmpty()) {
+            KeyHelper.focusFirstItem(recyclerView);
+        }
     }
 
     protected void onError(final Throwable e) {

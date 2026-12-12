@@ -24,6 +24,7 @@ import org.schabi.newpipe.R;
 import org.schabi.newpipe.database.subscription.SubscriptionEntity;
 import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.local.subscription.SubscriptionManager;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.ThemeHelper;
 import org.schabi.newpipe.util.image.CoilHelper;
 
@@ -122,6 +123,8 @@ public class SelectChannelFragment extends DialogFragment {
             return;
         }
         recyclerView.setVisibility(View.VISIBLE);
+        // FlipPipe: D-pad focus starts on the first item.
+        KeyHelper.focusFirstItem(recyclerView);
 
     }
 

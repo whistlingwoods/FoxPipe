@@ -14,6 +14,7 @@ import android.widget.Spinner;
 import android.widget.Toast;
 
 import androidx.core.content.ContextCompat;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.snackbar.Snackbar;
 
@@ -271,6 +272,35 @@ public final class KeyHelper {
         action.setFocusable(true);
         applyFocusForeground(action);
         action.post(action::requestFocus);
+    }
+
+    /**
+     * Put D-pad focus on the first item of a list when it appears.
+     * Picker dialogs open with focus nowhere upstream, so the first
+     * D-pad press lands wherever focus search happens to go instead
+     * of on the first choice. Posts until the first holder exists,
+     * since the list may only become visible with its data.
+     *
+     * @param recyclerView the list whose first item should take focus
+     */
+    public static void focusFirstItem(final RecyclerView recyclerView) {
+        recyclerView.post(() -> {
+            final RecyclerView.ViewHolder holder =
+                    recyclerView.findViewHolderForAdapterPosition(0);
+            if (holder != null) {
+                holder.itemView.requestFocus();
+            } else if (recyclerView.getVisibility() == View.VISIBLE
+                    && recyclerView.getAdapter() != null
+                    && recyclerView.getAdapter().getItemCount() > 0) {
+                recyclerView.post(() -> {
+                    final RecyclerView.ViewHolder retry =
+                            recyclerView.findViewHolderForAdapterPosition(0);
+                    if (retry != null) {
+                        retry.itemView.requestFocus();
+                    }
+                });
+            }
+        });
     }
 
     /**
