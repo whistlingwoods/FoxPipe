@@ -340,14 +340,19 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
         // dialog deletes outright with no undo, so a stray key press
         // must not do the same.
         override fun delete(selectedItem: ChannelInfoItem): Boolean {
-            AlertDialog.Builder(requireContext())
-                .setTitle(selectedItem.name)
-                .setMessage(R.string.unsubscribe)
-                .setPositiveButton(R.string.unsubscribe) { _, _ ->
-                    deleteChannel(selectedItem)
-                }
-                .setNegativeButton(R.string.cancel, null)
-                .show()
+            // FlipPipe: focus Cancel, so Center cannot unsubscribe
+            // by accident.
+            KeyHelper.focusDialogButton(
+                AlertDialog.Builder(requireContext())
+                    .setTitle(selectedItem.name)
+                    .setMessage(R.string.unsubscribe)
+                    .setPositiveButton(R.string.unsubscribe) { _, _ ->
+                        deleteChannel(selectedItem)
+                    }
+                    .setNegativeButton(R.string.cancel, null)
+                    .show(),
+                DialogInterface.BUTTON_NEGATIVE
+            )
             return true
         }
     }

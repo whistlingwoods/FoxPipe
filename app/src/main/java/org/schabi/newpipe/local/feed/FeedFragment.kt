@@ -554,8 +554,11 @@ class FeedFragment : BaseStateFragment<FeedState>() {
                 message += "\n" + cause.message
             }
         }
-        builder.setMessage(message)
-            .show()
+        // FlipPipe: focus Cancel, so Center cannot unsubscribe by accident.
+        KeyHelper.focusDialogButton(
+            builder.setMessage(message).show(),
+            android.content.DialogInterface.BUTTON_NEGATIVE
+        )
     }
 
     private fun updateRelativeTimeViews() {

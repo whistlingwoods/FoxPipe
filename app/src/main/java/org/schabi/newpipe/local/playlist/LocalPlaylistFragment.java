@@ -12,6 +12,7 @@ import static org.schabi.newpipe.util.ThemeHelper.shouldUseGridLayout;
 
 
 import android.content.Context;
+import android.content.DialogInterface;
 import android.os.Bundle;
 import android.os.Parcelable;
 import android.text.InputType;
@@ -867,14 +868,16 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         checkboxContainer.addView(removePartiallyWatchedCheckbox,
                 new LayoutParams(MATCH_PARENT, WRAP_CONTENT));
 
-        new AlertDialog.Builder(requireContext())
+        // FlipPipe: focus Cancel, so Center cannot remove streams
+        // by accident.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(requireContext())
                 .setMessage(R.string.remove_watched_popup_warning)
                 .setTitle(R.string.remove_watched_popup_title)
                 .setView(checkboxContainer)
                 .setPositiveButton(R.string.yes, (d, id) ->
                         removeWatchedStreams(removePartiallyWatchedCheckbox.isChecked()))
                 .setNegativeButton(R.string.cancel, (d, id) -> d.cancel())
-                .show();
+                .show(), DialogInterface.BUTTON_NEGATIVE);
     }
 
     public void setTabsPagerAdapter(

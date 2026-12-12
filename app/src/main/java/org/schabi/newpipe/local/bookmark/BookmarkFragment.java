@@ -625,12 +625,13 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
             return;
         }
 
-        new AlertDialog.Builder(activity)
+        // FlipPipe: focus Cancel, so Center cannot delete by accident.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(activity)
                 .setTitle(name)
                 .setMessage(R.string.delete_playlist_prompt)
                 .setCancelable(true)
                 .setPositiveButton(R.string.delete, (dialog, i) -> deleteItem(item))
                 .setNegativeButton(R.string.cancel, null)
-                .show();
+                .show(), DialogInterface.BUTTON_NEGATIVE);
     }
 }

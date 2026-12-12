@@ -2,12 +2,14 @@ package org.schabi.newpipe.util;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.media.AudioManager;
 import android.graphics.drawable.Drawable;
 import android.util.TypedValue;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ListView;
 import android.widget.PopupMenu;
@@ -328,6 +330,27 @@ public final class KeyHelper {
             }
             listView.requestFocus();
         });
+    }
+
+    /**
+     * Put D-pad focus on the safe button of a confirmation dialog as
+     * it opens. Button-only AlertDialogs open with focus nowhere
+     * upstream, so the first D-pad press landed wherever focus search
+     * happened to go - on a delete/unsubscribe/clear confirmation
+     * that could put Center one press from the destructive action.
+     * Focusing the safe (usually Cancel) button means Center backs
+     * out, and reaching the destructive button takes a deliberate
+     * D-pad move. Call with the dialog returned by show().
+     *
+     * @param dialog the shown confirmation dialog
+     * @param which  the safe button, e.g.
+     *               {@link DialogInterface#BUTTON_NEGATIVE}
+     */
+    public static void focusDialogButton(final AlertDialog dialog, final int which) {
+        final Button button = dialog.getButton(which);
+        if (button != null) {
+            button.post(button::requestFocus);
+        }
     }
 
     /**

@@ -8,6 +8,7 @@ import static java.util.Arrays.asList;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
@@ -77,6 +78,7 @@ import org.schabi.newpipe.local.history.HistoryRecordManager;
 import org.schabi.newpipe.settings.NewPipeSettings;
 import org.schabi.newpipe.util.Constants;
 import org.schabi.newpipe.util.ExtractorHelper;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.ServiceHelper;
 
@@ -811,7 +813,8 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
             return;
         }
         final String query = item.query;
-        new AlertDialog.Builder(activity)
+        // FlipPipe: focus Cancel, so Center cannot delete by accident.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(activity)
                 .setTitle(query)
                 .setMessage(R.string.delete_item_search_history)
                 .setCancelable(true)
@@ -827,7 +830,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                                             "Deleting item failed")));
                     disposables.add(onDelete);
                 })
-                .show();
+                .show(), DialogInterface.BUTTON_NEGATIVE);
     }
 
     @Override
