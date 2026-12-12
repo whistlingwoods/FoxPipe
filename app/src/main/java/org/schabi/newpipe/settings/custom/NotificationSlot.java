@@ -134,6 +134,7 @@ class NotificationSlot {
             alertDialog.dismiss();
         };
 
+        RadioButton selectedRadioButton = null;
         for (int id = 0; id < NotificationConstants.ALL_ACTIONS.length; ++id) {
             final int action = NotificationConstants.ALL_ACTIONS[id];
             final RadioButton radioButton = ListRadioIconItemBinding.inflate(inflater)
@@ -155,9 +156,20 @@ class NotificationSlot {
             radioButton.setLayoutParams(new RadioGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             radioButton.setOnClickListener(radioButtonsClickListener);
+            if (action == selectedAction) {
+                selectedRadioButton = radioButton;
+            }
             binding.list.addView(radioButton);
         }
         alertDialog.show();
+
+        // FlipPipe: start D-pad focus on the currently selected
+        // action instead of nowhere, so Center keeps it and the
+        // D-pad walks from a known place.
+        if (selectedRadioButton != null) {
+            final RadioButton focusTarget = selectedRadioButton;
+            focusTarget.post(focusTarget::requestFocus);
+        }
 
         // FlipPipe: the focus overlay was TV-only upstream; a flip phone
         // is D-pad-only too, so it runs everywhere (it only draws while

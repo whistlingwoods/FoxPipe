@@ -20,6 +20,7 @@ import org.schabi.newpipe.database.playlist.PlaylistDuplicatesEntry;
 import org.schabi.newpipe.database.stream.model.StreamEntity;
 import org.schabi.newpipe.local.LocalItemListAdapter;
 import org.schabi.newpipe.local.playlist.LocalPlaylistManager;
+import org.schabi.newpipe.util.KeyHelper;
 
 import java.util.List;
 
@@ -30,6 +31,7 @@ public final class PlaylistAppendDialog extends PlaylistDialog {
     private static final String TAG = PlaylistAppendDialog.class.getCanonicalName();
 
     private RecyclerView playlistRecyclerView;
+    private View newPlaylistButton;
     private LocalItemListAdapter playlistAdapter;
     private TextView playlistDuplicateIndicator;
 
@@ -79,7 +81,7 @@ public final class PlaylistAppendDialog extends PlaylistDialog {
 
         playlistDuplicateIndicator = view.findViewById(R.id.playlist_duplicate);
 
-        final View newPlaylistButton = view.findViewById(R.id.newPlaylist);
+        newPlaylistButton = view.findViewById(R.id.newPlaylist);
         newPlaylistButton.setOnClickListener(ignored -> openCreatePlaylistDialog());
 
         playlistDisposables.add(playlistManager
@@ -102,6 +104,7 @@ public final class PlaylistAppendDialog extends PlaylistDialog {
 
         playlistDisposables.clear();
         playlistRecyclerView = null;
+        newPlaylistButton = null;
         playlistAdapter = null;
     }
 
@@ -134,6 +137,17 @@ public final class PlaylistAppendDialog extends PlaylistDialog {
             playlistRecyclerView.setVisibility(View.VISIBLE);
             playlistDuplicateIndicator.setVisibility(
                     anyPlaylistContainsDuplicates(playlists) ? View.VISIBLE : View.GONE);
+            // FlipPipe: the dialog opened with D-pad focus nowhere, so
+            // the first press landed wherever focus search went. Start
+            // on the first playlist, or on Create playlist when the
+            // list is empty and that row is the only choice.
+            if (playlists.isEmpty()) {
+                if (newPlaylistButton != null) {
+                    newPlaylistButton.post(newPlaylistButton::requestFocus);
+                }
+            } else {
+                KeyHelper.focusFirstItem(playlistRecyclerView);
+            }
         }
     }
 

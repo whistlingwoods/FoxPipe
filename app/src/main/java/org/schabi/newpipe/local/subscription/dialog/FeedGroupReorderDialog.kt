@@ -97,6 +97,13 @@ class FeedGroupReorderDialog : DialogFragment() {
                 }
             }
         )
+
+        // FlipPipe: start D-pad focus on the first group instead of
+        // nowhere; only when nothing in the list holds focus yet, so
+        // a later re-emission never steals it mid-walk.
+        if (_binding != null && binding.feedGroupsList.findFocus() == null) {
+            KeyHelper.focusFirstItem(binding.feedGroupsList)
+        }
     }
 
     // FlipPipe: Menu/* move up/down, the keypad equivalent of the

@@ -6,6 +6,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
+import android.widget.ListView;
 import android.widget.TextView;
 
 import androidx.annotation.DrawableRes;
@@ -29,6 +30,16 @@ public final class AddTabDialog {
 
     public void show() {
         dialog.show();
+
+        // FlipPipe: start D-pad focus on the first tab choice
+        // instead of wherever focus search happens to land.
+        final ListView listView = dialog.getListView();
+        if (listView != null) {
+            listView.post(() -> {
+                listView.setSelection(0);
+                listView.requestFocus();
+            });
+        }
     }
 
     static final class ChooseTabListItem {
