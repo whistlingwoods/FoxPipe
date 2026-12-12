@@ -82,6 +82,7 @@ import net.newpipe.app.composable.ForceKeyboardEffect
 import net.newpipe.app.composable.ReorderableItem
 import net.newpipe.app.composable.TopAppBar
 import net.newpipe.app.composable.rememberReorderableListState
+import net.newpipe.app.composable.requestInitialFocus
 import net.newpipe.app.model.PeertubeInstance
 import net.newpipe.app.navigation.LocalNavigator
 import net.newpipe.app.navigation.Navigator
@@ -248,7 +249,9 @@ fun PeertubeInstanceSettingsScreenContent(
                             canMoveDown = index < instances.lastIndex,
                             onMoveUp = { onMove(instance.url, instances[index - 1].url) },
                             onMoveDown = { onMove(instance.url, instances[index + 1].url) },
-                            handleModifier = handleModifier
+                            handleModifier = handleModifier,
+                            // FlipPipe: first row takes D-pad focus on open
+                            modifier = Modifier.requestInitialFocus(index == 0)
                         )
                     }
                 }
@@ -345,7 +348,8 @@ private fun PeertubeInstanceRow(
     canMoveDown: Boolean,
     onMoveUp: () -> Unit,
     onMoveDown: () -> Unit,
-    handleModifier: Modifier
+    handleModifier: Modifier,
+    modifier: Modifier = Modifier
 ) {
     val dismissState = rememberSwipeToDismissBoxState()
     // FlipPipe: reordering was drag-handle-only and removal swipe-only, so
@@ -371,7 +375,7 @@ private fun PeertubeInstanceRow(
     ) {
         Box {
             ListItem(
-                modifier = Modifier
+                modifier = modifier
                     .onPreviewKeyEvent { event ->
                         if (event.type != KeyEventType.KeyDown) {
                             false

@@ -28,6 +28,7 @@ import androidx.compose.ui.util.fastForEachIndexed
 import kotlinx.coroutines.launch
 import net.newpipe.app.composable.TopAppBar
 import net.newpipe.app.composable.focusHighlight
+import net.newpipe.app.composable.requestInitialFocus
 import net.newpipe.app.navigation.LocalNavigator
 import net.newpipe.app.navigation.Navigator
 import net.newpipe.app.preview.ThemePreviewProvider
@@ -91,7 +92,11 @@ fun AboutScreenContent(
                         MutableInteractionSource()
                     }
                     Tab(
-                        modifier = Modifier.focusHighlight(interactionSource),
+                        // FlipPipe: first tab takes D-pad focus on open,
+                        // so Down reaches the page links from a known place
+                        modifier = Modifier
+                            .requestInitialFocus(index == 0)
+                            .focusHighlight(interactionSource),
                         interactionSource = interactionSource,
                         selected = pagerState.currentPage == index,
                         text = {
