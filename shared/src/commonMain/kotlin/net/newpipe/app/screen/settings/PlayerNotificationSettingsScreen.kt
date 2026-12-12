@@ -34,6 +34,7 @@ import kotlinx.coroutines.launch
 import net.newpipe.app.composable.NotificationActionSlot
 import net.newpipe.app.composable.SwitchPreference
 import net.newpipe.app.composable.TopAppBar
+import net.newpipe.app.composable.requestInitialFocus
 import net.newpipe.app.model.NotificationAction
 import net.newpipe.app.navigation.LocalNavigator
 import net.newpipe.app.navigation.Navigator
@@ -148,6 +149,7 @@ fun PlayerNotificationSettingsScreenContent(
                 .padding(WindowInsets.navigationBars.asPaddingValues())
         ) {
             SwitchPreference(
+                modifier = Modifier.requestInitialFocus(),
                 title = stringResource(Res.string.notification_scale_to_square_image_title),
                 summary = stringResource(Res.string.notification_scale_to_square_image_summary),
                 checked = scaleToSquareImage,

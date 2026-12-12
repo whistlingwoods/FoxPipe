@@ -49,12 +49,15 @@ fun SwitchPreference(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     Row(
-        modifier = modifier.alpha(if (enabled) 1f else DISABLED_ALPHA),
+        modifier = Modifier.alpha(if (enabled) 1f else DISABLED_ALPHA),
         verticalAlignment = Alignment.CenterVertically
     ) {
         ListItem(
+            // FlipPipe: the caller modifier lands on the focusable row,
+            // not the outer Row, so requestInitialFocus can reach it.
             modifier = Modifier
                 .weight(1f)
+                .then(modifier)
                 .focusHighlight(interactionSource)
                 .toggleable(
                     value = checked,

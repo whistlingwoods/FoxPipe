@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
@@ -33,6 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.newpipe.app.composable.FocusIconButton
 import net.newpipe.app.composable.TopAppBar
 import net.newpipe.app.composable.focusHighlight
+import net.newpipe.app.composable.requestInitialFocus
 import net.newpipe.app.model.ChannelNotification
 import net.newpipe.app.navigation.LocalNavigator
 import net.newpipe.app.navigation.Navigator
@@ -103,10 +104,11 @@ fun ChannelNotificationSettingsScreenContent(
                 )
             }
 
-            items(items = channels, key = { channel -> channel.id }) { channel ->
+            itemsIndexed(items = channels, key = { _, channel -> channel.id }) { index, channel ->
                 val interactionSource = remember { MutableInteractionSource() }
                 ListItem(
                     modifier = Modifier
+                        .requestInitialFocus(index == 0)
                         .focusHighlight(interactionSource)
                         .toggleable(
                             value = channel.enabled,

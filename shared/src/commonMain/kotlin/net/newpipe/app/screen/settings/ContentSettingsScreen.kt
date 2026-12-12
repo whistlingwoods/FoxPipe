@@ -34,6 +34,7 @@ import net.newpipe.app.composable.PreferenceCategoryTitle
 import net.newpipe.app.composable.PreferenceRow
 import net.newpipe.app.composable.SwitchPreference
 import net.newpipe.app.composable.TopAppBar
+import net.newpipe.app.composable.requestInitialFocus
 import net.newpipe.app.navigation.Destination
 import net.newpipe.app.navigation.LocalNavigator
 import net.newpipe.app.navigation.Navigator
@@ -306,12 +307,14 @@ fun ContentSettingsScreenContent(
         ) {
             if (usesSystemAppLanguageSettings) {
                 PreferenceRow(
+                    modifier = Modifier.requestInitialFocus(),
                     title = stringResource(Res.string.app_language_title),
                     summary = systemAppLanguageName ?: systemDefault,
                     onClick = onOpenSystemAppLanguageSettings
                 )
             } else {
                 ListPreference(
+                    modifier = Modifier.requestInitialFocus(),
                     title = stringResource(Res.string.app_language_title),
                     entries = appLanguageEntries,
                     selectedValue = appLanguage,

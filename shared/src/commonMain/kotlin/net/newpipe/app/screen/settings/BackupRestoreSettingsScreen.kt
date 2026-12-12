@@ -36,6 +36,7 @@ import net.newpipe.app.composable.FocusTextButton
 import net.newpipe.app.composable.PreferenceRow
 import net.newpipe.app.composable.TopAppBar
 import net.newpipe.app.composable.noFileManagerMessage
+import net.newpipe.app.composable.requestInitialFocus
 import net.newpipe.app.model.BackupFile
 import net.newpipe.app.model.SettingsFormat
 import net.newpipe.app.navigation.LocalNavigator
@@ -228,6 +229,7 @@ fun BackupRestoreSettingsScreenContent(
                 .padding(WindowInsets.navigationBars.asPaddingValues())
         ) {
             PreferenceRow(
+                modifier = Modifier.requestInitialFocus(),
                 title = stringResource(Res.string.import_data_title),
                 summary = stringResource(Res.string.import_data_summary),
                 onClick = onImportData

@@ -36,6 +36,7 @@ import net.newpipe.app.composable.PreferenceRow
 import net.newpipe.app.composable.SwitchPreference
 import net.newpipe.app.composable.TopAppBar
 import net.newpipe.app.composable.localizedDuration
+import net.newpipe.app.composable.requestInitialFocus
 import net.newpipe.app.model.ChannelNotificationCount
 import net.newpipe.app.navigation.Destination
 import net.newpipe.app.navigation.LocalNavigator
@@ -169,6 +170,7 @@ fun NotificationSettingsScreenContent(
                 .padding(WindowInsets.navigationBars.asPaddingValues())
         ) {
             PreferenceRow(
+                modifier = Modifier.requestInitialFocus(),
                 title = stringResource(Res.string.settings_category_player_notification_title),
                 summary = stringResource(Res.string.settings_category_player_notification_summary),
                 enabled = playerNotificationEnabled,

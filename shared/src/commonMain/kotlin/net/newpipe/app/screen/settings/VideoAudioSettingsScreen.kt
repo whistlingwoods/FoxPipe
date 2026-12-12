@@ -43,6 +43,7 @@ import net.newpipe.app.composable.PreferenceCategoryTitle
 import net.newpipe.app.composable.PreferenceRow
 import net.newpipe.app.composable.SwitchPreference
 import net.newpipe.app.composable.TopAppBar
+import net.newpipe.app.composable.requestInitialFocus
 import net.newpipe.app.navigation.Destination
 import net.newpipe.app.navigation.LocalNavigator
 import net.newpipe.app.navigation.Navigator
@@ -463,6 +464,7 @@ fun VideoAudioSettingsScreenContent(
                 .padding(WindowInsets.navigationBars.asPaddingValues())
         ) {
             ListPreference(
+                modifier = Modifier.requestInitialFocus(),
                 title = stringResource(Res.string.default_resolution_title),
                 entries = resolutionEntries,
                 selectedValue = defaultResolution,

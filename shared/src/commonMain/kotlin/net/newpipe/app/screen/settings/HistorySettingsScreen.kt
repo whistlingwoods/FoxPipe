@@ -35,6 +35,7 @@ import net.newpipe.app.composable.PreferenceCategoryTitle
 import net.newpipe.app.composable.PreferenceRow
 import net.newpipe.app.composable.SwitchPreference
 import net.newpipe.app.composable.TopAppBar
+import net.newpipe.app.composable.requestInitialFocus
 import net.newpipe.app.navigation.LocalNavigator
 import net.newpipe.app.navigation.Navigator
 import net.newpipe.app.preferences.HistoryPreferences.DEFAULT_ENABLE_PLAYBACK_RESUME
@@ -203,6 +204,7 @@ fun HistorySettingsScreenContent(
                 .padding(WindowInsets.navigationBars.asPaddingValues())
         ) {
             SwitchPreference(
+                modifier = Modifier.requestInitialFocus(),
                 title = stringResource(Res.string.enable_watch_history_title),
                 summary = stringResource(Res.string.enable_watch_history_summary),
                 checked = watchHistoryEnabled,

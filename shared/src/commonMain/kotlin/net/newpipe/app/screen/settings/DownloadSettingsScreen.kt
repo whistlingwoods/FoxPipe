@@ -33,6 +33,7 @@ import net.newpipe.app.composable.PreferenceRow
 import net.newpipe.app.composable.SwitchPreference
 import net.newpipe.app.composable.TopAppBar
 import net.newpipe.app.composable.noFileManagerMessage
+import net.newpipe.app.composable.requestInitialFocus
 import net.newpipe.app.navigation.LocalNavigator
 import net.newpipe.app.navigation.Navigator
 import net.newpipe.app.platform.DownloadFolderError
@@ -231,6 +232,7 @@ fun DownloadSettingsScreenContent(
                 .padding(WindowInsets.navigationBars.asPaddingValues())
         ) {
             SwitchPreference(
+                modifier = Modifier.requestInitialFocus(),
                 title = stringResource(Res.string.downloads_storage_ask_title),
                 summary = storageAskSummary,
                 checked = storageAsk,

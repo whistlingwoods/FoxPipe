@@ -31,6 +31,7 @@ import kotlinx.coroutines.launch
 import net.newpipe.app.composable.PreferenceRow
 import net.newpipe.app.composable.SwitchPreference
 import net.newpipe.app.composable.TopAppBar
+import net.newpipe.app.composable.requestInitialFocus
 import net.newpipe.app.navigation.LocalNavigator
 import net.newpipe.app.navigation.Navigator
 import net.newpipe.app.platform.DebugActions
@@ -153,6 +154,7 @@ fun DebugSettingsScreenContent(
                 onClick = onShowMemoryLeaks
             )
             SwitchPreference(
+                modifier = Modifier.requestInitialFocus(),
                 title = stringResource(Res.string.enable_disposed_exceptions_title),
                 summary = stringResource(Res.string.enable_disposed_exceptions_summary),
                 checked = allowDisposedExceptions,

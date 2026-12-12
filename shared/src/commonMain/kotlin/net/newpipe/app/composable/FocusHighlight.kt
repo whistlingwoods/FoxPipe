@@ -17,9 +17,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
@@ -39,6 +42,22 @@ fun Modifier.focusHighlight(interactionSource: MutableInteractionSource): Modifi
             Color.Transparent
         }
     )
+}
+
+/**
+ * FlipPipe: land D-pad focus on this row when its screen first opens, so
+ * the first key press moves from a known place instead of hunting for a
+ * focus target. A disabled row cannot take focus; that is not an error.
+ */
+@Composable
+fun Modifier.requestInitialFocus(enabled: Boolean = true): Modifier {
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(focusRequester, enabled) {
+        if (enabled) {
+            runCatching { focusRequester.requestFocus() }
+        }
+    }
+    return focusRequester(focusRequester)
 }
 
 /**

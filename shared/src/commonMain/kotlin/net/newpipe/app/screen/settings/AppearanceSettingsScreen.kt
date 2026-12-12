@@ -30,6 +30,7 @@ import net.newpipe.app.composable.ListPreferenceEntry
 import net.newpipe.app.composable.PreferenceRow
 import net.newpipe.app.composable.SwitchPreference
 import net.newpipe.app.composable.TopAppBar
+import net.newpipe.app.composable.requestInitialFocus
 import net.newpipe.app.navigation.LocalNavigator
 import net.newpipe.app.navigation.Navigator
 import net.newpipe.app.platform.AppearanceActions
@@ -167,6 +168,7 @@ fun AppearanceSettingsScreenContent(
                 .padding(WindowInsets.navigationBars.asPaddingValues())
         ) {
             ListPreference(
+                modifier = Modifier.requestInitialFocus(),
                 title = stringResource(Res.string.theme_title),
                 entries = themeEntries,
                 selectedValue = theme,

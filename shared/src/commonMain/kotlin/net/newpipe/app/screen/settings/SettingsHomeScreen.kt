@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -23,6 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.newpipe.app.composable.FocusIconButton
 import net.newpipe.app.composable.PreferenceRow
 import net.newpipe.app.composable.TopAppBar
+import net.newpipe.app.composable.requestInitialFocus
 import net.newpipe.app.navigation.LocalNavigator
 import net.newpipe.app.navigation.Navigator
 import net.newpipe.app.preview.ThemePreviewProvider
@@ -86,8 +87,9 @@ fun SettingsHomeScreenContent(
                 .padding(top = paddingValues.calculateTopPadding()),
             contentPadding = WindowInsets.navigationBars.asPaddingValues()
         ) {
-            items(items = categories) { category ->
+            itemsIndexed(items = categories) { index, category ->
                 PreferenceRow(
+                    modifier = Modifier.requestInitialFocus(index == 0),
                     title = stringResource(category.title),
                     icon = painterResource(category.icon),
                     onClick = category.onClick
