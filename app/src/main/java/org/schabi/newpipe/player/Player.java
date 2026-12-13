@@ -637,12 +637,15 @@ public final class Player implements PlaybackListener, Listener {
         // FlipPipe: repeat and shuffle are modes, not per-queue state, so
         // restore the last-used values for every new queue (like playback
         // speed above). Shuffle goes through the ExoPlayer callback, which
-        // shuffles the new queue around its current item; a queue that is
-        // already shuffled (re-init of a disposed queue) is left alone.
+        // shuffles the new queue around its current item. A queue that
+        // arrives already shuffled (shuffle-play from a playlist, or
+        // re-init of a disposed queue) still gets the mode switched on,
+        // so the shuffle button tells the truth and toggling it off
+        // unshuffles; the callback reshuffling around the current item
+        // keeps that item first and the original order in the backup.
         simpleExoPlayer.setRepeatMode(prefs.getInt(
                 context.getString(R.string.repeat_mode_key), REPEAT_MODE_OFF));
-        if (prefs.getBoolean(context.getString(R.string.shuffle_mode_key), false)
-                && !playQueue.isShuffled()) {
+        if (prefs.getBoolean(context.getString(R.string.shuffle_mode_key), false)) {
             simpleExoPlayer.setShuffleModeEnabled(true);
         }
 

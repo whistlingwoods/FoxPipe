@@ -6,11 +6,13 @@
 package org.schabi.newpipe.util
 
 import android.content.Context
+import android.view.KeyEvent
 import android.view.View
 import android.view.View.OnLongClickListener
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.preference.PreferenceManager
+import kotlin.random.Random
 import org.schabi.newpipe.R
 import org.schabi.newpipe.databinding.PlaylistControlBinding
 import org.schabi.newpipe.fragments.list.playlist.PlaylistControlViewHolder
@@ -66,11 +68,40 @@ object PlayButtonHelper {
 
         // FlipPipe: Menu/* on a focused play button appends to the queue,
         // like long-pressing it (hold-to-append has no keypad equivalent).
-        KeyHelper.installLongClickKey(
+        // 9 shuffle-plays the whole list in the background, starting at a
+        // random track: the three buttons are too narrow at 480px for a
+        // fourth Shuffle button, and 9 already means shuffle while
+        // playing. The shuffle mode preference is set so the player
+        // shows shuffle on and 9 there unshuffles back to list order.
+        val playButtons = listOf(
             playlistControlBinding.playlistCtrlPlayAllButton,
             playlistControlBinding.playlistCtrlPlayPopupButton,
             playlistControlBinding.playlistCtrlPlayBgButton
         )
+        for (button in playButtons) {
+            button.setOnKeyListener { view, keyCode, event ->
+                val isShuffleKey = keyCode == KeyEvent.KEYCODE_9 &&
+                    event.action == KeyEvent.ACTION_DOWN &&
+                    event.repeatCount == 0
+                when {
+                    KeyHelper.isContextKey(keyCode, event) -> view.performLongClick()
+                    isShuffleKey -> {
+                        val queue = fragment.getPlayQueue()
+                        if (queue.size() > 1) {
+                            queue.setIndex(Random.nextInt(queue.size()))
+                        }
+                        queue.shuffle()
+                        PreferenceManager.getDefaultSharedPreferences(activity)
+                            .edit()
+                            .putBoolean(activity.getString(R.string.shuffle_mode_key), true)
+                            .apply()
+                        NavigationHelper.playOnBackgroundPlayer(activity, queue, false)
+                        true
+                    }
+                    else -> false
+                }
+            }
+        }
     }
 
     /**
