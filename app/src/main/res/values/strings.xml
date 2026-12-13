@@ -738,6 +738,7 @@
     <string name="feed_refresh">Refresh feed</string>
     <string name="feed_play_all_background">Play feed in background</string>
     <string name="search_play_all_background">Play results in background</string>
+    <string name="kiosk_play_all_background">Play all in background</string>
     <string name="feed_group_dialog_select_subscriptions">Select subscriptions</string>
     <string name="feed_group_dialog_empty_selection">No subscription selected</string>
     <plurals name="feed_group_dialog_selection_count">
