@@ -427,6 +427,36 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
+     * Removes every item before the currently playing one, keeping the
+     * current track and everything after it. FlipPipe: after playing
+     * through part of a long queue, the already-played tracks sat above
+     * the current one and removing them meant pressing Del on each.
+     * Safe while the queue is still fetching: fetched tracks append
+     * after the current one, never before it. Each removal emits its
+     * own {@link RemoveEvent}, exactly as removing the items one by
+     * one would.
+     *
+     * @return how many played items were removed
+     */
+    public synchronized int removePlayed() {
+        final int played = getIndex();
+        if (played <= 0) {
+            return 0;
+        }
+        while (getIndex() > 0) {
+            remove(0);
+        }
+        // The one-by-one removals leave duplicate current entries in
+        // the history; previous() must not "go back" to a removed
+        // track or to the track already playing.
+        history.clear();
+        if (getItem() != null) {
+            history.add(getItem());
+        }
+        return played;
+    }
+
+    /**
      * Report an exception for the item at the current index in order and skip to the next one
      * <p>
      * This is done as a separate event as the underlying manager may have

@@ -160,6 +160,9 @@ public final class PlayQueueActivity extends AppCompatActivity
         } else if (itemId == R.id.action_remove_duplicates) {
             openRemoveDuplicatesDialog();
             return true;
+        } else if (itemId == R.id.action_remove_played) {
+            openRemovePlayedDialog();
+            return true;
         } else if (itemId == R.id.action_append_playlist) {
             PlaylistDialog.showForPlayQueue(player, getSupportFragmentManager());
             return true;
@@ -246,6 +249,35 @@ public final class PlayQueueActivity extends AppCompatActivity
                                             removed)
                                     : getString(
                                             R.string.no_duplicates_in_queue),
+                            Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show(), DialogInterface.BUTTON_NEGATIVE);
+    }
+
+    private void openRemovePlayedDialog() {
+        if (player == null || player.getPlayQueue() == null
+                || player.getPlayQueue().getIndex() <= 0) {
+            Toast.makeText(this, R.string.no_played_in_queue,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // No still-loading guard: fetched tracks append after the
+        // current one, so trimming what is before it cannot race the
+        // part of the queue that has not arrived yet.
+        // FlipPipe: focus Cancel, so Center cannot remove tracks
+        // by accident.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(this)
+                .setTitle(R.string.remove_played)
+                .setMessage(R.string.remove_played_message)
+                .setPositiveButton(R.string.remove, (dialog, i) -> {
+                    final int removed = player.getPlayQueue()
+                            .removePlayed();
+                    Toast.makeText(this, removed > 0
+                                    ? getString(R.string.played_removed,
+                                            removed)
+                                    : getString(
+                                            R.string.no_played_in_queue),
                             Toast.LENGTH_SHORT).show();
                 })
                 .setNegativeButton(R.string.cancel, null)

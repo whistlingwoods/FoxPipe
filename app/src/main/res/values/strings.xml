@@ -193,6 +193,10 @@
     <string name="remove_duplicates_queue_message">Remove every duplicate track, keeping the first copy of each and the track playing now?</string>
     <string name="duplicates_removed">%d duplicate(s) removed</string>
     <string name="no_duplicates_in_queue">No duplicates in queue</string>
+    <string name="remove_played">Remove played tracks</string>
+    <string name="remove_played_message">Remove every track before the one playing now?</string>
+    <string name="played_removed">%d played track(s) removed</string>
+    <string name="no_played_in_queue">No played tracks to remove</string>
     <string name="best_resolution">Best resolution</string>
     <string name="undo">Undo</string>
     <string name="file_deleted">File deleted</string>

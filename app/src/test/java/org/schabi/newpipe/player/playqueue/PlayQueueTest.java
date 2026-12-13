@@ -232,6 +232,35 @@ public class PlayQueueTest {
         }
     }
 
+    public static class RemovePlayedTests {
+        @Test
+        public void keepsCurrentAndUpcoming() {
+            final List<PlayQueueItem> streams = new ArrayList<>(5);
+            for (int i = 0; i < 5; ++i) {
+                streams.add(makeItemWithUrl("URL_" + i));
+            }
+            final PlayQueue queue = makePlayQueue(2, streams);
+            assertEquals(2, queue.removePlayed());
+            assertEquals(3, queue.size());
+            assertEquals(0, queue.getIndex());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem()).getUrl());
+            assertEquals("URL_4",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertFalse(queue.previous());
+        }
+
+        @Test
+        public void atStartRemovesNothing() {
+            final PlayQueue queue = makePlayQueue(0, List.of(
+                    makeItemWithUrl("URL_0"),
+                    makeItemWithUrl("URL_1")));
+            assertEquals(0, queue.removePlayed());
+            assertEquals(2, queue.size());
+            assertEquals(0, queue.getIndex());
+        }
+    }
+
     public static class EqualsTests {
         private final PlayQueueItem item1 = makeItemWithUrl("URL_1");
         private final PlayQueueItem item2 = makeItemWithUrl("URL_2");
