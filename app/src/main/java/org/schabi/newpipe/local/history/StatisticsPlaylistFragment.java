@@ -174,7 +174,19 @@ public class StatisticsPlaylistFragment
 
     @Override
     public boolean onOptionsItemSelected(final MenuItem item) {
-        if (item.getItemId() == R.id.action_history_clear) {
+        if (item.getItemId() == R.id.menu_item_history_play_all_background
+                || item.getItemId() == R.id.menu_item_history_enqueue_all) {
+            // FlipPipe: whole history list from the menu, in list
+            // order; enqueue appends instead of replacing the queue.
+            final PlayQueue queue = getPlayQueue();
+            if (queue.size() > 0) {
+                if (item.getItemId() == R.id.menu_item_history_enqueue_all) {
+                    NavigationHelper.enqueueOnPlayer(requireContext(), queue);
+                } else {
+                    NavigationHelper.playOnBackgroundPlayer(requireContext(), queue, false);
+                }
+            }
+        } else if (item.getItemId() == R.id.action_history_clear) {
             HistorySettingsFragment
                     .openDeleteWatchHistoryDialog(requireContext(), recordManager, disposables);
         } else {

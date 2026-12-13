@@ -3,6 +3,23 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- FlipPipe: play or enqueue the whole playlist from the menu,
+         reachable deep in the list; the header play buttons are a
+         long D-pad walk away from there. -->
+    <item
+        android:id="@+id/menu_item_playlist_play_all_background"
+        android:icon="@drawable/ic_playlist_play"
+        android:orderInCategory="0"
+        android:title="@string/playlist_play_all_background"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/menu_item_playlist_enqueue_all"
+        android:icon="@drawable/ic_playlist_add"
+        android:orderInCategory="1"
+        android:title="@string/playlist_enqueue_all"
+        app:showAsAction="ifRoom" />
+
     <item
         android:id="@+id/menu_item_share"
         android:icon="@drawable/ic_share"

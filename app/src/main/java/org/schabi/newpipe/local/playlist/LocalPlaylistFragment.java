@@ -385,7 +385,19 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
 
     @Override
     public boolean onOptionsItemSelected(final MenuItem item) {
-        if (item.getItemId() == R.id.menu_item_share_playlist) {
+        if (item.getItemId() == R.id.menu_item_playlist_play_all_background
+                || item.getItemId() == R.id.menu_item_playlist_enqueue_all) {
+            // FlipPipe: whole playlist from the menu, in list order;
+            // enqueue appends instead of replacing the queue.
+            final PlayQueue queue = getPlayQueue();
+            if (queue.size() > 0) {
+                if (item.getItemId() == R.id.menu_item_playlist_enqueue_all) {
+                    NavigationHelper.enqueueOnPlayer(requireContext(), queue);
+                } else {
+                    NavigationHelper.playOnBackgroundPlayer(requireContext(), queue, false);
+                }
+            }
+        } else if (item.getItemId() == R.id.menu_item_share_playlist) {
             createShareConfirmationDialog();
         } else if (item.getItemId() == R.id.menu_item_rename_playlist) {
             createRenameDialog();
