@@ -9,6 +9,7 @@
 
     <org.schabi.newpipe.views.NewPipeEditText
         android:id="@+id/dialogEditText"
+        android:foreground="?attr/focused_selector"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginStart="10dp"

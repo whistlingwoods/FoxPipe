@@ -16,7 +16,10 @@ import org.schabi.newpipe.player.playqueue.PlayQueueEvent.SelectEvent;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
@@ -307,6 +310,26 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
+     * Add the given items, in order, after the current stream.
+     * FlipPipe: enqueue-next for a whole playlist; the single-item
+     * variant would silently drop every track after the first.
+     *
+     * @param items items to add
+     */
+    public void enqueueNext(@NonNull final List<PlayQueueItem> items) {
+        if (items.isEmpty()) {
+            return;
+        }
+        final int currentIndex = getIndex();
+        append(items);
+        // The appended block is the last items.size() entries; move it
+        // behind the current stream one entry at a time, in order.
+        for (int i = 0; i < items.size(); i++) {
+            move(size() - items.size() + i, currentIndex + 1 + i);
+        }
+    }
+
+    /**
      * Removes the item at the given index from the play queue.
      * <p>
      * The current playing index will decrement if it is greater than the index being removed.
@@ -324,6 +347,185 @@ public abstract class PlayQueue implements Serializable {
         }
         removeInternal(index);
         broadcast(new RemoveEvent(index, getIndex()));
+    }
+
+    /**
+     * Removes every item except the currently playing one, which stays
+     * playing and becomes the only item in the queue. FlipPipe: after
+     * enqueueing a whole list, clearing it again meant pressing Del on
+     * every track but one. Each removal emits its own {@link RemoveEvent},
+     * exactly as removing the items one by one would, so the media
+     * source playlist and the queue list stay in sync.
+     */
+    public synchronized void removeAllExceptCurrent() {
+        if (size() <= 1) {
+            return;
+        }
+        for (int i = size() - 1; i > getIndex(); i--) {
+            remove(i);
+        }
+        while (getIndex() > 0) {
+            remove(0);
+        }
+        // The one-by-one removals leave duplicate current entries in
+        // the history; previous() must not "go back" to the same track.
+        history.clear();
+        if (getItem() != null) {
+            history.add(getItem());
+        }
+    }
+
+    /**
+     * Removes duplicate items, keeping the first copy of each stream.
+     * FlipPipe: enqueueing whole lists that overlap (a channel after
+     * its playlist, the feed twice) filled the queue with repeats, and
+     * removing them meant pressing Del on every repeat. The currently
+     * playing copy is always the one kept for its stream, even when an
+     * earlier copy exists, so playback is never interrupted. Each
+     * removal emits its own {@link RemoveEvent}, exactly as removing
+     * the items one by one would.
+     *
+     * @return how many duplicate items were removed
+     */
+    public synchronized int removeDuplicates() {
+        if (size() <= 1) {
+            return 0;
+        }
+        final int currentIndex = getIndex();
+        final PlayQueueItem current = getItem();
+        final Set<String> seen = new HashSet<>();
+        if (current != null) {
+            seen.add(current.getServiceId() + "\n" + current.getUrl());
+        }
+        final List<Integer> duplicates = new ArrayList<>();
+        for (int i = 0; i < size(); i++) {
+            if (i == currentIndex) {
+                continue;
+            }
+            final PlayQueueItem item = streams.get(i);
+            if (!seen.add(item.getServiceId() + "\n" + item.getUrl())) {
+                duplicates.add(i);
+            }
+        }
+        for (int i = duplicates.size() - 1; i >= 0; i--) {
+            remove(duplicates.get(i));
+        }
+        if (!duplicates.isEmpty()) {
+            // Each one-by-one removal appends the current item to the
+            // history again; collapse those repeats so previous()
+            // does not "go back" to the track already playing.
+            final List<PlayQueueItem> collapsed = new ArrayList<>();
+            for (final PlayQueueItem item : history) {
+                if (collapsed.isEmpty()
+                        || collapsed.get(collapsed.size() - 1) != item) {
+                    collapsed.add(item);
+                }
+            }
+            history.clear();
+            history.addAll(collapsed);
+        }
+        return duplicates.size();
+    }
+
+    /**
+     * Removes every item before the currently playing one, keeping the
+     * current track and everything after it. FlipPipe: after playing
+     * through part of a long queue, the already-played tracks sat above
+     * the current one and removing them meant pressing Del on each.
+     * Safe while the queue is still fetching: fetched tracks append
+     * after the current one, never before it. Each removal emits its
+     * own {@link RemoveEvent}, exactly as removing the items one by
+     * one would.
+     *
+     * @return how many played items were removed
+     */
+    public synchronized int removePlayed() {
+        final int played = getIndex();
+        if (played <= 0) {
+            return 0;
+        }
+        while (getIndex() > 0) {
+            remove(0);
+        }
+        // The one-by-one removals leave duplicate current entries in
+        // the history; previous() must not "go back" to a removed
+        // track or to the track already playing.
+        history.clear();
+        if (getItem() != null) {
+            history.add(getItem());
+        }
+        return played;
+    }
+
+    /**
+     * Reverses the order of the items after the currently playing one,
+     * which keeps playing where it is. FlipPipe: a newest-first
+     * playlist or channel queued whole plays backwards for a music
+     * queue, and reversing it by hand meant Move up/down on every
+     * track. Implemented as one {@link #move(int, int)} per item, so
+     * each {@link MoveEvent} keeps the media source playlist and the
+     * queue list in sync exactly as manual moves would. Reversing
+     * again restores the original order.
+     *
+     * @return how many upcoming items were reversed
+     */
+    public synchronized int reverseUpcoming() {
+        final int upcoming = size() - getIndex() - 1;
+        if (upcoming <= 1) {
+            return 0;
+        }
+        for (int i = 0; i < upcoming - 1; i++) {
+            move(size() - 1, getIndex() + 1 + i);
+        }
+        return upcoming;
+    }
+
+    /**
+     * Sorts the items after the currently playing one by title,
+     * case-insensitively, keeping the current and played items where
+     * they are. FlipPipe: a channel or playlist queued whole arrives
+     * in upload order, and finding a track in it by D-pad means
+     * scrolling the whole list; alphabetical upcoming tracks are
+     * findable. The sort is stable, so tracks sharing a title keep
+     * their relative order. Implemented as one {@link #move(int, int)}
+     * per misplaced item, so each {@link MoveEvent} keeps the media
+     * source playlist and the queue list in sync exactly as manual
+     * moves would.
+     *
+     * @return how many upcoming items were sorted, or 0 when there
+     *         were at most one or they were already in title order
+     */
+    public synchronized int sortUpcomingByTitle() {
+        final int start = getIndex() + 1;
+        final int upcoming = size() - start;
+        if (upcoming <= 1) {
+            return 0;
+        }
+        final List<PlayQueueItem> sorted =
+                new ArrayList<>(streams.subList(start, size()));
+        sorted.sort(Comparator.comparing(PlayQueueItem::getTitle,
+                String.CASE_INSENSITIVE_ORDER));
+        boolean alreadySorted = true;
+        for (int i = 0; i < upcoming; i++) {
+            if (streams.get(start + i) != sorted.get(i)) {
+                alreadySorted = false;
+                break;
+            }
+        }
+        if (alreadySorted) {
+            return 0;
+        }
+        for (int i = 0; i < upcoming; i++) {
+            final PlayQueueItem wanted = sorted.get(i);
+            int at = start + i;
+            while (streams.get(at) != wanted) {
+                at++;
+            }
+            if (at != start + i) {
+                move(at, start + i);
+            }
+        }
+        return upcoming;
     }
 
     /**

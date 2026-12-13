@@ -46,6 +46,7 @@ import org.schabi.newpipe.local.subscription.item.FeedGroupCarouselItem
 import org.schabi.newpipe.local.subscription.item.GroupsHeader
 import org.schabi.newpipe.local.subscription.item.Header
 import org.schabi.newpipe.local.subscription.item.ImportSubscriptionsHintPlaceholderItem
+import org.schabi.newpipe.util.KeyHelper
 import org.schabi.newpipe.util.NavigationHelper
 import org.schabi.newpipe.util.OnClickGesture
 import org.schabi.newpipe.util.ServiceHelper
@@ -305,10 +306,13 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
         dialogTitleBinding.itemTitleView.text = selectedItem.name
         dialogTitleBinding.itemAdditionalDetails.visibility = View.GONE
 
-        AlertDialog.Builder(requireContext())
-            .setCustomTitle(dialogTitleBinding.root)
-            .setItems(commands, actions)
-            .show()
+        KeyHelper.focusDialogList(
+            AlertDialog.Builder(requireContext())
+                .setCustomTitle(dialogTitleBinding.root)
+                .setItems(commands, actions)
+                .show(),
+            0
+        )
     }
 
     private fun deleteChannel(selectedItem: ChannelInfoItem) {
@@ -331,6 +335,26 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
         )
 
         override fun held(selectedItem: ChannelInfoItem) = showLongTapDialog(selectedItem)
+
+        // FlipPipe: Del asks before unsubscribing; the long-press
+        // dialog deletes outright with no undo, so a stray key press
+        // must not do the same.
+        override fun delete(selectedItem: ChannelInfoItem): Boolean {
+            // FlipPipe: focus Cancel, so Center cannot unsubscribe
+            // by accident.
+            KeyHelper.focusDialogButton(
+                AlertDialog.Builder(requireContext())
+                    .setTitle(selectedItem.name)
+                    .setMessage(R.string.unsubscribe)
+                    .setPositiveButton(R.string.unsubscribe) { _, _ ->
+                        deleteChannel(selectedItem)
+                    }
+                    .setNegativeButton(R.string.cancel, null)
+                    .show(),
+                DialogInterface.BUTTON_NEGATIVE
+            )
+            return true
+        }
     }
 
     override fun handleResult(result: SubscriptionState) {
@@ -355,6 +379,12 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
                 if (itemsListState != null) {
                     binding.itemsList.layoutManager?.onRestoreInstanceState(itemsListState)
                     itemsListState = null
+                }
+
+                // FlipPipe: subscriptions opened with D-pad focus
+                // nowhere on first load; start on the first item.
+                if (isResumed) {
+                    KeyHelper.focusFirstItemIfUnfocused(activity, binding.itemsList)
                 }
             }
 

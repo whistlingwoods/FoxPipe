@@ -5,6 +5,12 @@
         android:id="@+id/menu_item_remove"
         android:title="@string/play_queue_remove" />
     <item
+        android:id="@+id/menu_item_move_up"
+        android:title="@string/play_queue_move_up" />
+    <item
+        android:id="@+id/menu_item_move_down"
+        android:title="@string/play_queue_move_down" />
+    <item
         android:id="@+id/menu_item_details"
         android:title="@string/play_queue_stream_detail" />
     <item

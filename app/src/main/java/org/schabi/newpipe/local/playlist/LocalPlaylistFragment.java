@@ -12,6 +12,7 @@ import static org.schabi.newpipe.util.ThemeHelper.shouldUseGridLayout;
 
 
 import android.content.Context;
+import android.content.DialogInterface;
 import android.os.Bundle;
 import android.os.Parcelable;
 import android.text.InputType;
@@ -57,6 +58,7 @@ import org.schabi.newpipe.local.BaseLocalListFragment;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 import org.schabi.newpipe.util.DeviceUtils;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.OnClickGesture;
@@ -213,6 +215,17 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 if (itemTouchHelper != null) {
                     itemTouchHelper.startDrag(viewHolder);
                 }
+            }
+
+            @Override
+            public boolean delete(final LocalItem selectedItem) {
+                // FlipPipe: Del removes the focused stream, the same
+                // deleteItem path as the held/Menu dialog's Delete.
+                if (selectedItem instanceof PlaylistStreamEntry) {
+                    deleteItem((PlaylistStreamEntry) selectedItem);
+                    return true;
+                }
+                return false;
             }
         });
     }
@@ -372,7 +385,27 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
 
     @Override
     public boolean onOptionsItemSelected(final MenuItem item) {
-        if (item.getItemId() == R.id.menu_item_share_playlist) {
+        if (item.getItemId() == R.id.menu_item_playlist_play_all_background
+                || item.getItemId() == R.id.menu_item_playlist_enqueue_all
+                || item.getItemId() == R.id.menu_item_playlist_enqueue_next
+                || item.getItemId() == R.id.menu_item_playlist_shuffle_background) {
+            // FlipPipe: whole playlist from the menu, in list order;
+            // enqueue appends instead of replacing the queue.
+            final PlayQueue queue = getPlayQueue();
+            if (queue.size() > 0) {
+                if (item.getItemId() == R.id.menu_item_playlist_enqueue_all) {
+                    NavigationHelper.enqueueOnPlayer(requireContext(), queue);
+                } else if (item.getItemId()
+                        == R.id.menu_item_playlist_enqueue_next) {
+                    NavigationHelper.enqueueNextOnPlayer(requireContext(), queue);
+                } else if (item.getItemId()
+                        == R.id.menu_item_playlist_shuffle_background) {
+                    KeyHelper.shufflePlayInBackground(requireContext(), queue);
+                } else {
+                    NavigationHelper.playOnBackgroundPlayer(requireContext(), queue, false);
+                }
+            }
+        } else if (item.getItemId() == R.id.menu_item_share_playlist) {
             createShareConfirmationDialog();
         } else if (item.getItemId() == R.id.menu_item_rename_playlist) {
             createRenameDialog();
@@ -480,6 +513,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         dialogBinding.dialogEditText.setInputType(InputType.TYPE_CLASS_TEXT);
         dialogBinding.dialogEditText.setSelection(dialogBinding.dialogEditText.getText().length());
         dialogBinding.dialogEditText.setText(name);
+        // FlipPipe: force the keypad IME up so letters type, not digits.
+        KeyHelper.showKeyboardForced(dialogBinding.dialogEditText);
 
         new AlertDialog.Builder(getContext())
                 .setTitle(R.string.rename_playlist)
@@ -554,13 +589,15 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     }
 
     private void openRemoveDuplicatesDialog() {
-        new AlertDialog.Builder(this.getActivity())
+        // FlipPipe: focus Cancel, so Center cannot remove duplicates
+        // by accident.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(this.getActivity())
                 .setTitle(R.string.remove_duplicates_title)
                 .setMessage(R.string.remove_duplicates_message)
                 .setPositiveButton(R.string.ok, (dialog, i) ->
                         removeDuplicatesInPlaylist())
                 .setNeutralButton(R.string.cancel, null)
-                .show();
+                .show(), DialogInterface.BUTTON_NEUTRAL);
     }
 
     private void removeDuplicatesInPlaylist() {
@@ -711,6 +748,17 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     StreamDialogDefaultEntry.DELETE
             );
 
+            // FlipPipe: reordering was drag-handle only; offer Move
+            // up/down in this dialog (reached via Menu/*) instead.
+            final int itemIndex = itemListAdapter.getItemsList().indexOf(item);
+            final int itemCount = itemListAdapter.getItemsList().size();
+            if (itemIndex > 0) {
+                dialogBuilder.addEntry(StreamDialogDefaultEntry.MOVE_UP);
+            }
+            if (itemIndex >= 0 && itemIndex < itemCount - 1) {
+                dialogBuilder.addEntry(StreamDialogDefaultEntry.MOVE_DOWN);
+            }
+
             // set custom actions
             // all entries modified below have already been added within the builder
             dialogBuilder
@@ -726,10 +774,35 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     .setAction(
                             StreamDialogDefaultEntry.DELETE,
                             (f, i) -> deleteItem(item))
+                    .setAction(
+                            StreamDialogDefaultEntry.MOVE_UP,
+                            (f, i) -> moveItemBy(item, -1))
+                    .setAction(
+                            StreamDialogDefaultEntry.MOVE_DOWN,
+                            (f, i) -> moveItemBy(item, 1))
                     .create()
                     .show();
         } catch (final IllegalArgumentException e) {
             InfoItemDialog.Builder.reportErrorDuringInitialization(e, infoItem);
+        }
+    }
+
+    /**
+     * FlipPipe: move a stream one position in the playlist, using the
+     * same swap and save path as drag reordering.
+     *
+     * @param item  the stream to move
+     * @param delta -1 to move up, 1 to move down
+     */
+    private void moveItemBy(final PlaylistStreamEntry item, final int delta) {
+        if (itemListAdapter == null) {
+            return;
+        }
+        final int index = itemListAdapter.getItemsList().indexOf(item);
+        if (index >= 0 && itemListAdapter.moveItem(index, index + delta)
+                && debounceSaver != null) {
+            debounceSaver.setHasChangesToSave();
+            saveImmediate();
         }
     }
 
@@ -782,7 +855,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
      * After the user has made a choice, the playlist is shared.
      */
     private void createShareConfirmationDialog() {
-        new AlertDialog.Builder(requireContext())
+        // FlipPipe: start D-pad focus on the first share choice
+        // instead of nowhere.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(requireContext())
                 .setTitle(R.string.share_playlist)
                 .setCancelable(true)
                 .setPositiveButton(R.string.share_playlist_with_titles, (dialog, which) ->
@@ -794,7 +869,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 .setNegativeButton(R.string.share_playlist_with_list, (dialog, which) ->
                     sharePlaylist(JUST_URLS)
                 )
-                .show();
+                .show(), DialogInterface.BUTTON_POSITIVE);
     }
 
     /**
@@ -806,6 +881,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 new android.widget.CheckBox(requireContext());
         removePartiallyWatchedCheckbox.setText(
                 R.string.remove_watched_popup_partially_watched_streams);
+        KeyHelper.applyFocusForeground(removePartiallyWatchedCheckbox);
 
         // Wrap the checkbox in a container with dialog-like horizontal padding
         // so it aligns with the dialog title and message on the start side.
@@ -816,14 +892,16 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         checkboxContainer.addView(removePartiallyWatchedCheckbox,
                 new LayoutParams(MATCH_PARENT, WRAP_CONTENT));
 
-        new AlertDialog.Builder(requireContext())
+        // FlipPipe: focus Cancel, so Center cannot remove streams
+        // by accident.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(requireContext())
                 .setMessage(R.string.remove_watched_popup_warning)
                 .setTitle(R.string.remove_watched_popup_title)
                 .setView(checkboxContainer)
                 .setPositiveButton(R.string.yes, (d, id) ->
                         removeWatchedStreams(removePartiallyWatchedCheckbox.isChecked()))
                 .setNegativeButton(R.string.cancel, (d, id) -> d.cancel())
-                .show();
+                .show(), DialogInterface.BUTTON_NEGATIVE);
     }
 
     public void setTabsPagerAdapter(

@@ -8,12 +8,14 @@ package net.newpipe.app.screen
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.newpipe.app.composable.ListPreference
 import net.newpipe.app.composable.ListPreferenceEntry
 import net.newpipe.app.composable.SwitchPreference
+import net.newpipe.app.composable.requestInitialFocus
 import net.newpipe.app.preferences.ExoPlayerPreferences.DEFAULT_ALWAYS_USE_SET_OUTPUT_SURFACE_WORKAROUND
 import net.newpipe.app.preferences.ExoPlayerPreferences.DEFAULT_DISABLE_MEDIA_TUNNELING
 import net.newpipe.app.preferences.ExoPlayerPreferences.DEFAULT_PROGRESSIVE_LOAD_INTERVAL
@@ -100,6 +102,7 @@ fun ExoPlayerSettingsSectionsContent(
     }
 
     ListPreference(
+        modifier = Modifier.requestInitialFocus(),
         title = stringResource(Res.string.progressive_load_interval_title),
         entries = loadIntervalEntries,
         selectedValue = progressiveLoadInterval,

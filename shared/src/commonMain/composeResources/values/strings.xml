@@ -13,7 +13,9 @@
     <string name="license">By %1$s under %2$s</string>
     <string name="tab_about">About \u0026 FAQ</string>
     <string name="tab_licenses">Licenses</string>
-    <string name="app_description">Libre lightweight streaming on Android.</string>
+    <string name="app_description">FlipPipe is a flip-phone music player forked from NewPipe, the libre lightweight streaming app for Android. FlipPipe is not affiliated with the NewPipe project.</string>
+    <string name="keypad_controls_title">Keypad controls</string>
+    <string name="keypad_controls">D-pad moves, Center selects, Back goes back.\nMenu or * opens the context menu for the focused item.\nDel removes or deletes the focused item.\nSoft-left enqueues the focused item, soft-right plays it next.\n# opens search; in the player it goes fullscreen, then cycles brightness.\nWhile playing: 1 previous, 3 next, 4/6 seek, 5 play/pause.\nThe green Call key also toggles play/pause and the red End key pauses, while a player is open.\n2/8 slower/faster, 7 repeat, 9 shuffle, 0 sleep timer.\n9 on a playlist or channel play button shuffle-plays it in the background; Menu or * on a play button enqueues the whole list instead of replacing the queue.\nFeed, search, trending, channel, playlist and history menus can play, enqueue, enqueue next or shuffle the whole list in the background; related streams have Play/Enqueue/Enqueue next/Shuffle buttons above the list.\n* expands the player; in the expanded player it cycles resize mode.\nIn the expanded player, soft-left adds to a playlist and soft-right downloads.\nIn the popup player, soft keys move and resize the popup; Del closes it.\nDel hides the collapsed mini-player. The play-queue menu can clear the queue, keeping the current track, remove duplicate tracks, remove the tracks already played, reverse the upcoming tracks, or sort the upcoming tracks by title. Menu opens the navigation drawer (Menu again there opens the options menu), or the options menu on screens without a drawer.</string>
     <string name="contribution_title">Contribute</string>
     <string name="contribution_encouragement">Whether you have ideas of; translation, design changes, code cleaning, or real heavy code changes—help is always welcome. The more is done the better it gets!</string>
     <string name="view_on_github">View on GitHub</string>
@@ -58,7 +60,7 @@
     <string name="night_theme_summary">Select your favorite night theme — %1$s</string>
     <string name="night_theme_available">This option is only available if %1$s is selected for Theme</string>
     <string name="select_night_theme_toast">You can select your favorite night theme below</string>
-    <string name="show_hold_to_append_title">Show "Hold to enqueue" tip</string>
+    <string name="show_hold_to_append_title">Show "Menu/* to enqueue" tip</string>
     <string name="show_hold_to_append_summary">Show tip when pressing the background or the popup button in video "Details:"</string>
     <string name="tablet_mode_title">Tablet mode</string>
     <string name="list_view_mode">List view mode</string>
@@ -118,6 +120,9 @@
     <string name="minimize_on_exit_none_description">None</string>
     <string name="minimize_on_exit_background_description">Minimize to background player</string>
     <string name="minimize_on_exit_popup_description">Minimize to popup player</string>
+    <string name="permission_display_over_apps">Give permission to display over other apps</string>
+    <string name="permission_display_over_apps_message">In order to use the Popup Player, please select %1$s in the following Android settings menu and enable %2$s.</string>
+    <string name="permission_display_over_apps_permission_name">“Allow display over other apps”</string>
     <string name="start_main_player_fullscreen_title">Start main player in fullscreen</string>
     <string name="start_main_player_fullscreen_summary">Do not start videos in the mini player, but turn to fullscreen mode directly, if auto rotation is locked. You can still access the mini player by exiting fullscreen</string>
     <string name="autoplay_title">Autoplay</string>
@@ -230,6 +235,10 @@
     <!-- History and cache Settings: clear data -->
     <string name="settings_category_clear_data_title">Clear data</string>
     <string name="delete">Delete</string>
+    <!-- FlipPipe: key-driven list reordering/removal (Menu key popup) -->
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="remove">Remove</string>
     <string name="metadata_cache_wipe_title">Wipe cached metadata</string>
     <string name="metadata_cache_wipe_summary">Remove all cached webpage data</string>
     <string name="metadata_cache_wipe_complete_notice">Metadata cache wiped</string>
@@ -260,6 +269,14 @@
     <string name="show_channel_tabs_summary">What tabs are shown on the channel pages</string>
     <string name="peertube_instance_url_title">PeerTube instances</string>
     <string name="peertube_instance_url_summary">Select your favorite PeerTube instances</string>
+    <string name="peertube_instance_url_help">Find the instances you like on %1$s</string>
+    <string name="peertube_instance_add_title">Add instance</string>
+    <string name="peertube_instance_add_help">Enter instance URL</string>
+    <string name="peertube_instance_add_fail">Could not validate instance</string>
+    <string name="peertube_instance_add_https_only">Only HTTPS URLs are supported</string>
+    <string name="peertube_instance_add_exists">Instance already exists</string>
+    <string name="restore_defaults">Restore defaults</string>
+    <string name="restore_defaults_confirmation">Do you want to restore defaults?</string>
     <string name="show_age_restricted_content_title">Show age restricted content</string>
     <string name="show_age_restricted_content_summary">Show content possibly unsuitable for children because it has an age limit (like 18+)</string>
     <string name="youtube_restricted_mode_enabled_title">Turn on YouTube's "Restricted Mode"</string>
@@ -341,8 +358,8 @@
     <string name="notification_action_2_title">Third action button</string>
     <string name="notification_action_3_title">Fourth action button</string>
     <string name="notification_action_4_title">Fifth action button</string>
-    <string name="notification_actions_summary">Edit each notification action below by tapping on it. Select up to three of them to be shown in the compact notification by using the checkboxes on the right.</string>
-    <string name="notification_actions_summary_android13">Edit each notification action below by tapping on it. The first three actions (play/pause, previous and next) are set by the system and cannot be customized.</string>
+    <string name="notification_actions_summary">Edit each notification action below by selecting it. Select up to three of them to be shown in the compact notification by using the checkboxes on the right.</string>
+    <string name="notification_actions_summary_android13">Edit each notification action below by selecting it. The first three actions (play/pause, previous and next) are set by the system and cannot be customized.</string>
     <string name="notification_actions_at_most_three">You can select at most three actions to show in the compact notification!</string>
     <string name="notification_action_nothing">Nothing</string>
     <string name="notification_action_previous">Previous</string>

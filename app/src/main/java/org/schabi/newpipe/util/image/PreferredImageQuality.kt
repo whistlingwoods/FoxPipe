@@ -29,9 +29,17 @@ enum class PreferredImageQuality {
         fun fromPreferenceKey(context: Context, key: String?): PreferredImageQuality {
             return when (key) {
                 context.getString(R.string.image_quality_none_key) -> NONE
+
                 context.getString(R.string.image_quality_low_key) -> LOW
+
+                context.getString(R.string.image_quality_medium_key) -> MEDIUM
+
                 context.getString(R.string.image_quality_high_key) -> HIGH
-                else -> MEDIUM // default to medium
+
+                // FlipPipe: default to low; thumbnails render at most
+                // 480px wide on the flip phone, so medium only costs
+                // data, decode time and memory on Android Go.
+                else -> LOW
             }
         }
     }

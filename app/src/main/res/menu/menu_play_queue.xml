@@ -34,6 +34,31 @@
         app:showAsAction="ifRoom" />
 
     <item
+        android:id="@+id/action_clear_queue"
+        android:title="@string/clear_queue_keep_current"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_remove_duplicates"
+        android:title="@string/remove_duplicates"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_remove_played"
+        android:title="@string/remove_played"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_reverse_upcoming"
+        android:title="@string/reverse_upcoming"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_sort_upcoming"
+        android:title="@string/sort_upcoming"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_settings"
         android:orderInCategory="1"
         android:title="@string/settings"

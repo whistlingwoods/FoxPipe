@@ -5,6 +5,7 @@
 
     <RelativeLayout
         android:id="@+id/newPlaylist"
+        android:foreground="?attr/focused_selector"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:background="?attr/selectableItemBackground"

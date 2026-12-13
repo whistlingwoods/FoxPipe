@@ -5,7 +5,9 @@
 
 package net.newpipe.app
 
+import android.media.AudioManager
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -21,7 +23,20 @@ import net.newpipe.app.theme.currentService
  * Entry point for compose-related UI components on Android
  */
 class ComposeActivity : ComponentActivity() {
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        // FlipPipe: keypad transport (1/3/4/5/6) controls background
+        // music from Compose screens too, via the app-registered hook.
+        if (event != null && TransportKeyHook.handler?.invoke(this, keyCode, event) == true) {
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        // FlipPipe: hardware volume keys must drive the music stream on
+        // Compose screens (About, Compose settings) too, not the ringer,
+        // while background audio is playing.
+        setVolumeControlStream(AudioManager.STREAM_MUSIC)
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 

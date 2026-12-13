@@ -5,14 +5,17 @@
 
 package net.newpipe.app.composable
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,8 +27,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
+import androidx.compose.ui.unit.dp
 import net.newpipe.app.preview.ThemePreviewProvider
 import newpipe.shared.generated.resources.Res
 import newpipe.shared.generated.resources.cancel
@@ -55,10 +61,16 @@ fun EditTextPreference(
 ) {
     var showDialog by remember { mutableStateOf(false) }
 
+    val interactionSource = remember { MutableInteractionSource() }
     ListItem(
         modifier = modifier
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
-            .clickable(enabled = enabled) { showDialog = true },
+            .focusHighlight(interactionSource)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled
+            ) { showDialog = true },
         headlineContent = { Text(text = title) },
         supportingContent = summary?.let { text -> { Text(text = text) } }
     )
@@ -68,8 +80,14 @@ fun EditTextPreference(
         // that is cancelled is discarded, like the AndroidX dialog does.
         val textFieldState = rememberTextFieldState(value)
         val focusRequester = remember { FocusRequester() }
+        // FlipPipe: the field's thin focus indicator is easy to miss at
+        // 480x800, so a focused field also gets a border
+        var isFieldFocused by remember { mutableStateOf(false) }
 
         LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
+        // FlipPipe: implicit IME shows are suppressed on a flip phone
+        // keypad, so force the keypad IME up or only digits type
+        ForceKeyboardEffect()
 
         AlertDialog(
             onDismissRequest = { showDialog = false },
@@ -79,12 +97,22 @@ fun EditTextPreference(
                     state = textFieldState,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .focusRequester(focusRequester),
+                        .focusRequester(focusRequester)
+                        .onFocusChanged { isFieldFocused = it.isFocused }
+                        .border(
+                            width = if (isFieldFocused) 2.dp else 0.dp,
+                            color = if (isFieldFocused) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                Color.Transparent
+                            },
+                            shape = RoundedCornerShape(4.dp)
+                        ),
                     lineLimits = TextFieldLineLimits.SingleLine
                 )
             },
             confirmButton = {
-                TextButton(
+                FocusTextButton(
                     onClick = {
                         onValueChange(textFieldState.text.toString())
                         showDialog = false
@@ -94,7 +122,7 @@ fun EditTextPreference(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDialog = false }) {
+                FocusTextButton(onClick = { showDialog = false }) {
                     Text(text = stringResource(Res.string.cancel))
                 }
             }

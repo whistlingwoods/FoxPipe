@@ -6,6 +6,7 @@
 package org.schabi.newpipe.util
 
 import android.content.Context
+import android.view.KeyEvent
 import android.view.View
 import android.view.View.OnLongClickListener
 import android.widget.Toast
@@ -63,6 +64,36 @@ object PlayButtonHelper {
             NavigationHelper.enqueueOnPlayer(activity, fragment.getPlayQueue(), PlayerType.AUDIO)
             true
         }
+
+        // FlipPipe: Menu/* on a focused play button appends to the queue,
+        // like long-pressing it (hold-to-append has no keypad equivalent).
+        // 9 shuffle-plays the whole list in the background, starting at a
+        // random track: the three buttons are too narrow at 480px for a
+        // fourth Shuffle button, and 9 already means shuffle while
+        // playing. The shuffle mode preference is set so the player
+        // shows shuffle on and 9 there unshuffles back to list order.
+        val playButtons = listOf(
+            playlistControlBinding.playlistCtrlPlayAllButton,
+            playlistControlBinding.playlistCtrlPlayPopupButton,
+            playlistControlBinding.playlistCtrlPlayBgButton
+        )
+        for (button in playButtons) {
+            button.setOnKeyListener { view, keyCode, event ->
+                val isShuffleKey = keyCode == KeyEvent.KEYCODE_9 &&
+                    event.action == KeyEvent.ACTION_DOWN &&
+                    event.repeatCount == 0
+                when {
+                    KeyHelper.isContextKey(keyCode, event) -> view.performLongClick()
+
+                    isShuffleKey -> {
+                        KeyHelper.shufflePlayInBackground(activity, fragment.getPlayQueue())
+                        true
+                    }
+
+                    else -> false
+                }
+            }
+        }
     }
 
     /**
@@ -91,6 +122,6 @@ object PlayButtonHelper {
     @JvmStatic
     fun shouldShowHoldToAppendTip(context: Context): Boolean {
         return PreferenceManager.getDefaultSharedPreferences(context)
-            .getBoolean(context.getString(R.string.show_hold_to_append_key), true)
+            .getBoolean(context.getString(R.string.show_hold_to_append_key), false)
     }
 }

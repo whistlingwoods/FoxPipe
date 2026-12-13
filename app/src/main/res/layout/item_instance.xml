@@ -8,6 +8,9 @@
     android:layout_marginTop="3dp"
     android:layout_marginRight="5dp"
     android:layout_marginBottom="3dp"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?attr/focused_selector"
     android:minHeight="?listPreferredItemHeightSmall"
     android:orientation="horizontal"
     app:cardCornerRadius="5dp"
@@ -62,6 +65,7 @@
             android:id="@+id/selectInstanceRB"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:focusable="false"
             android:layout_centerVertical="true"
             android:layout_toLeftOf="@id/handle" />
 

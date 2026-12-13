@@ -1,7 +1,9 @@
 package org.schabi.newpipe.download;
 
 import android.content.Intent;
+import android.media.AudioManager;
 import android.os.Bundle;
+import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
@@ -13,7 +15,7 @@ import androidx.fragment.app.FragmentTransaction;
 
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.databinding.ActivityDownloaderBinding;
-import org.schabi.newpipe.util.DeviceUtils;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.ThemeHelper;
 import org.schabi.newpipe.views.FocusOverlayView;
 
@@ -34,6 +36,8 @@ public class DownloadActivity extends AppCompatActivity {
         ThemeHelper.setTheme(this);
 
         super.onCreate(savedInstanceState);
+        // FlipPipe: volume keys always drive the music stream here.
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);
 
         final ActivityDownloaderBinding downloaderBinding =
                 ActivityDownloaderBinding.inflate(getLayoutInflater());
@@ -57,9 +61,10 @@ public class DownloadActivity extends AppCompatActivity {
             }
         });
 
-        if (DeviceUtils.isTv(this)) {
-            FocusOverlayView.setupFocusObserver(this);
-        }
+        // FlipPipe: the focus overlay was TV-only upstream; a flip phone
+        // is D-pad-only too, so it runs everywhere (it only draws while
+        // not in touch mode).
+        FocusOverlayView.setupFocusObserver(this);
     }
 
     private void updateFragments() {
@@ -90,5 +95,14 @@ public class DownloadActivity extends AppCompatActivity {
             default:
                 return super.onOptionsItemSelected(item);
         }
+    }
+
+    @Override
+    public boolean onKeyDown(final int keyCode, final KeyEvent event) {
+        // FlipPipe: keypad transport keeps controlling playback here.
+        if (KeyHelper.dispatchTransportKey(this, keyCode, event)) {
+            return true;
+        }
+        return super.onKeyDown(keyCode, event);
     }
 }

@@ -24,7 +24,7 @@
         app:iconSpaceReserved="false" />
 
     <SwitchPreferenceCompat
-        android:defaultValue="true"
+        android:defaultValue="false"
         android:key="@string/show_hold_to_append_key"
         android:summary="@string/show_hold_to_append_summary"
         android:title="@string/show_hold_to_append_title"
@@ -32,7 +32,7 @@
         app:iconSpaceReserved="false" />
 
     <ListPreference
-        android:defaultValue="@string/tablet_mode_auto_key"
+        android:defaultValue="@string/tablet_mode_off_key"
         android:entries="@array/tablet_mode_description"
         android:entryValues="@array/tablet_mode_values"
         android:key="@string/tablet_mode_key"

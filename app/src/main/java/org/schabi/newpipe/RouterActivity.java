@@ -72,8 +72,8 @@ import org.schabi.newpipe.player.playqueue.PlaylistPlayQueue;
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 import org.schabi.newpipe.util.ChannelTabHelper;
 import org.schabi.newpipe.util.Constants;
-import org.schabi.newpipe.util.DeviceUtils;
 import org.schabi.newpipe.util.ExtractorHelper;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.PermissionHelper;
 import org.schabi.newpipe.util.ThemeHelper;
@@ -282,7 +282,7 @@ public class RouterActivity extends AppCompatActivity {
 
     protected void showUnsupportedUrlDialog(final String url) {
         final Context context = getThemeWrapperContext();
-        new AlertDialog.Builder(context)
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(context)
                 .setTitle(R.string.unsupported_url)
                 .setMessage(R.string.unsupported_url_dialog_message)
                 .setIcon(R.drawable.ic_share)
@@ -292,7 +292,7 @@ public class RouterActivity extends AppCompatActivity {
                         (dialog, which) -> ShareUtils.shareText(this, "", url)) // no subject
                 .setNeutralButton(R.string.cancel, null)
                 .setOnDismissListener(dialog -> finish())
-                .show();
+                .show(), AlertDialog.BUTTON_NEUTRAL);
     }
 
     protected void onSuccess() {
@@ -504,9 +504,19 @@ public class RouterActivity extends AppCompatActivity {
 
         alertDialogChoice.show();
 
-        if (DeviceUtils.isTv(this)) {
-            FocusOverlayView.setupFocusObserver(alertDialogChoice);
+        // FlipPipe: start D-pad focus on the preselected (or first)
+        // choice instead of nowhere, so Center has a known meaning
+        // and the D-pad walks the list from there.
+        final int focusPosition = selectedRadioPosition != -1 ? selectedRadioPosition : 0;
+        if (radioGroup.getChildCount() > focusPosition) {
+            final View focusTarget = radioGroup.getChildAt(focusPosition);
+            focusTarget.post(focusTarget::requestFocus);
         }
+
+        // FlipPipe: the focus overlay was TV-only upstream; a flip phone
+        // is D-pad-only too, so it runs everywhere (it only draws while
+        // not in touch mode).
+        FocusOverlayView.setupFocusObserver(alertDialogChoice);
     }
 
     private List<AdapterChoiceItem> getChoicesForService(final StreamingService service,

@@ -7,6 +7,7 @@ import com.xwray.groupie.GroupieViewHolder
 import com.xwray.groupie.Item
 import org.schabi.newpipe.R
 import org.schabi.newpipe.extractor.channel.ChannelInfoItem
+import org.schabi.newpipe.util.KeyHelper
 import org.schabi.newpipe.util.Localization
 import org.schabi.newpipe.util.OnClickGesture
 import org.schabi.newpipe.util.image.CoilHelper
@@ -47,6 +48,10 @@ class ChannelItem(
                 held(infoItem)
                 true
             }
+            // FlipPipe: Menu/* runs the long-press action; soft keys
+            // enqueue the channel's latest streams (left appends,
+            // right inserts next), like channel items elsewhere.
+            KeyHelper.installChannelKeys(viewHolder.root, infoItem) { delete(infoItem) }
         }
     }
 

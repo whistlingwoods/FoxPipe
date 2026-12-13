@@ -15,6 +15,7 @@ import org.schabi.newpipe.info_list.InfoItemBuilder;
 import org.schabi.newpipe.ktx.ViewUtils;
 import org.schabi.newpipe.local.history.HistoryRecordManager;
 import org.schabi.newpipe.util.DependentPreferenceHelper;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.StreamTypeUtil;
 import org.schabi.newpipe.util.image.CoilHelper;
@@ -28,6 +29,7 @@ public class StreamMiniInfoItemHolder extends InfoItemHolder {
     public final TextView itemUploaderView;
     public final TextView itemDurationView;
     private final AnimatedProgressBar itemProgressView;
+    private StreamInfoItem currentItem;
 
     StreamMiniInfoItemHolder(final InfoItemBuilder infoItemBuilder, final int layoutId,
                              final ViewGroup parent) {
@@ -51,6 +53,7 @@ public class StreamMiniInfoItemHolder extends InfoItemHolder {
             return;
         }
         final StreamInfoItem item = (StreamInfoItem) infoItem;
+        currentItem = item;
 
         itemVideoTitleView.setText(item.getName());
         itemUploaderView.setText(item.getUploaderName());
@@ -136,6 +139,11 @@ public class StreamMiniInfoItemHolder extends InfoItemHolder {
         } else if (itemProgressView.getVisibility() == View.VISIBLE) {
             ViewUtils.animate(itemProgressView, false, 500);
         }
+    }
+
+    @Override
+    protected boolean onSoftKey(final boolean left) {
+        return KeyHelper.enqueueOnSoftKey(itemBuilder.getContext(), currentItem, left);
     }
 
     private void enableLongClick(final StreamInfoItem item) {

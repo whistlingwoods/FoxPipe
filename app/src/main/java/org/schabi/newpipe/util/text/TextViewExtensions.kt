@@ -10,6 +10,7 @@ import androidx.annotation.StringRes
 import androidx.core.text.parseAsHtml
 import androidx.core.text.toHtml
 import androidx.core.text.toSpanned
+import org.schabi.newpipe.util.KeyHelper
 
 /**
  * Takes in a CharSequence [text]
@@ -21,6 +22,8 @@ fun TextView.setTextWithLinks(text: CharSequence) {
     Linkify.addLinks(spanned, Patterns.WEB_URL, null)
     this.text = spanned
     this.movementMethod = LinkMovementMethod.getInstance()
+    // FlipPipe: visible D-pad focus on linkified (error) text.
+    KeyHelper.applyFocusForeground(this)
 }
 
 /**

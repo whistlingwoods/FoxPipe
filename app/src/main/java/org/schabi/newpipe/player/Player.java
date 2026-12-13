@@ -55,9 +55,12 @@ import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.media.AudioManager;
+import android.os.Handler;
+import android.os.Looper;
 import android.support.v4.media.session.MediaSessionCompat;
 import android.util.Log;
 import android.view.LayoutInflater;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -273,6 +276,15 @@ public final class Player implements PlaybackListener, Listener {
 
     private boolean screenOn = true;
 
+    // FlipPipe sleep timer (keypad 0): minutes until playback pauses,
+    // 0 when no timer is armed. Main-looper handler, so expiry pauses
+    // on the same thread as every other player control.
+    private final Handler sleepTimerHandler = new Handler(Looper.getMainLooper());
+    private int sleepTimerMinutes;
+    // Created in the constructor: the lambda reads the blank-final
+    // context field, which javac will not accept from an initializer.
+    private final Runnable sleepTimerRunnable;
+
     /*//////////////////////////////////////////////////////////////////////////
     // Constructor
     //////////////////////////////////////////////////////////////////////////*/
@@ -290,6 +302,12 @@ public final class Player implements PlaybackListener, Listener {
                   @NonNull final MediaSessionConnector sessionConnector) {
         this.service = service;
         context = service;
+        sleepTimerRunnable = () -> {
+            sleepTimerMinutes = 0;
+            pause();
+            Toast.makeText(context, R.string.sleep_timer_expired,
+                    Toast.LENGTH_SHORT).show();
+        };
         prefs = PreferenceManager.getDefaultSharedPreferences(context);
         recordManager = new HistoryRecordManager(context);
 
@@ -308,7 +326,7 @@ public final class Player implements PlaybackListener, Listener {
         renderFactory.setEnableDecoderFallback(
                 prefs.getBoolean(
                         context.getString(
-                                R.string.use_exoplayer_decoder_fallback_key), false));
+                                R.string.use_exoplayer_decoder_fallback_key), true));
 
         videoResolver = new VideoPlaybackResolver(context, dataSource, getQualityResolver());
         audioResolver = new AudioPlaybackResolver(context, dataSource);
@@ -376,7 +394,7 @@ public final class Player implements PlaybackListener, Listener {
             case Enqueue -> {
                 if (playQueue != null) {
                     final PlayQueue newQueue = getPlayQueueFromCache(intent);
-                    if (newQueue == null) {
+                    if (newQueue == null || newQueue.getStreams().isEmpty()) {
                         return;
                     }
                     playQueue.append(newQueue.getStreams());
@@ -390,11 +408,12 @@ public final class Player implements PlaybackListener, Listener {
             case EnqueueNext -> {
                 if (playQueue != null) {
                     final PlayQueue newQueue = getPlayQueueFromCache(intent);
-                    if (newQueue == null) {
+                    if (newQueue == null || newQueue.getStreams().isEmpty()) {
                         return;
                     }
-                    final PlayQueueItem newItem = newQueue.getStreams().get(0);
-                    playQueue.enqueueNext(newItem, false);
+                    // FlipPipe: insert the whole queue (e.g. a playlist),
+                    // not just its first stream.
+                    playQueue.enqueueNext(newQueue.getStreams());
                     return;
                 }
 
@@ -614,6 +633,22 @@ public final class Player implements PlaybackListener, Listener {
 
         playQueue = queue;
         playQueue.init();
+
+        // FlipPipe: repeat and shuffle are modes, not per-queue state, so
+        // restore the last-used values for every new queue (like playback
+        // speed above). Shuffle goes through the ExoPlayer callback, which
+        // shuffles the new queue around its current item. A queue that
+        // arrives already shuffled (shuffle-play from a playlist, or
+        // re-init of a disposed queue) still gets the mode switched on,
+        // so the shuffle button tells the truth and toggling it off
+        // unshuffles; the callback reshuffling around the current item
+        // keeps that item first and the original order in the backup.
+        simpleExoPlayer.setRepeatMode(prefs.getInt(
+                context.getString(R.string.repeat_mode_key), REPEAT_MODE_OFF));
+        if (prefs.getBoolean(context.getString(R.string.shuffle_mode_key), false)) {
+            simpleExoPlayer.setShuffleModeEnabled(true);
+        }
+
         reloadPlayQueueManager();
 
         UIs.call(PlayerUi::initPlayback);
@@ -655,7 +690,7 @@ public final class Player implements PlaybackListener, Listener {
 
         // Disable media tunneling if requested by the user from ExoPlayer settings
         if (!PreferenceManager.getDefaultSharedPreferences(context)
-                .getBoolean(context.getString(R.string.disable_media_tunneling_key), false)) {
+                .getBoolean(context.getString(R.string.disable_media_tunneling_key), true)) {
             trackSelector.setParameters(trackSelector.buildUponParameters()
                     .setTunnelingEnabled(true));
         }
@@ -699,6 +734,8 @@ public final class Player implements PlaybackListener, Listener {
             Log.d(TAG, "destroy() called");
         }
 
+        sleepTimerHandler.removeCallbacks(sleepTimerRunnable);
+        sleepTimerMinutes = 0;
         saveStreamProgressState();
         setRecovery();
         stopActivityBinding();
@@ -960,6 +997,67 @@ public final class Player implements PlaybackListener, Listener {
 
     public void setPlaybackSpeed(final float speed) {
         setPlaybackParameters(speed, getPlaybackPitch(), getPlaybackSkipSilence());
+    }
+
+    /**
+     * FlipPipe: step playback speed through the standard speed menu
+     * values (the 2/8 keypad keys), for surfaces where opening the
+     * speed popup or parameter dialog is not the quick path. A custom
+     * speed from the dialog steps to the next standard value in the
+     * chosen direction; the ends clamp. A toast names the new speed
+     * because the background/queue/browsing surfaces show no label.
+     *
+     * @param faster {@code true} to step up, {@code false} to step down
+     */
+    public void stepPlaybackSpeed(final boolean faster) {
+        if (exoPlayerIsNull()) {
+            return;
+        }
+        final float[] speeds = {0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f};
+        final float current = getPlaybackSpeed();
+        float target = faster ? speeds[speeds.length - 1] : speeds[0];
+        for (final float speed : speeds) {
+            if (faster && speed > current + 0.001f) {
+                target = speed;
+                break;
+            }
+            if (!faster && speed < current - 0.001f) {
+                target = speed;
+            }
+        }
+        setPlaybackSpeed(target);
+        Toast.makeText(context, PlayerHelper.formatSpeed(target),
+                Toast.LENGTH_SHORT).show();
+    }
+
+    /**
+     * FlipPipe: cycle the sleep timer (the 0 keypad key) through
+     * off, 15, 30, 45, 60 and 90 minutes, then back to off. Arming
+     * the timer restarts the countdown from now; at expiry playback
+     * pauses. A toast names the new setting because the background,
+     * queue and browsing surfaces show no timer label.
+     */
+    public void cycleSleepTimer() {
+        final int[] steps = {0, 15, 30, 45, 60, 90};
+        int next = steps[0];
+        for (int i = 0; i < steps.length; i++) {
+            if (steps[i] == sleepTimerMinutes) {
+                next = steps[(i + 1) % steps.length];
+                break;
+            }
+        }
+        sleepTimerMinutes = next;
+        sleepTimerHandler.removeCallbacks(sleepTimerRunnable);
+        if (next == 0) {
+            Toast.makeText(context, R.string.sleep_timer_off,
+                    Toast.LENGTH_SHORT).show();
+        } else {
+            sleepTimerHandler.postDelayed(sleepTimerRunnable,
+                    next * 60_000L);
+            Toast.makeText(context,
+                    context.getString(R.string.sleep_timer_set, next),
+                    Toast.LENGTH_SHORT).show();
+        }
     }
 
     public float getPlaybackPitch() {
@@ -1296,6 +1394,10 @@ public final class Player implements PlaybackListener, Listener {
             Log.d(TAG, "ExoPlayer - onRepeatModeChanged() called with: "
                     + "repeatMode = [" + repeatMode + "]");
         }
+        // FlipPipe: remember the mode for the next queue/session.
+        prefs.edit()
+                .putInt(context.getString(R.string.repeat_mode_key), repeatMode)
+                .apply();
         UIs.call(playerUi -> playerUi.onRepeatModeChanged(repeatMode));
         notifyPlaybackUpdateToListeners();
     }
@@ -1306,6 +1408,12 @@ public final class Player implements PlaybackListener, Listener {
             Log.d(TAG, "ExoPlayer - onShuffleModeEnabledChanged() called with: "
                     + "mode = [" + shuffleModeEnabled + "]");
         }
+
+        // FlipPipe: remember the mode for the next queue/session.
+        prefs.edit()
+                .putBoolean(context.getString(R.string.shuffle_mode_key),
+                        shuffleModeEnabled)
+                .apply();
 
         if (playQueue != null) {
             if (shuffleModeEnabled) {

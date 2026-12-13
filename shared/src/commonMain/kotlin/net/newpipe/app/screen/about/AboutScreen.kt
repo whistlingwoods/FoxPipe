@@ -5,6 +5,7 @@
 
 package net.newpipe.app.screen.about
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +19,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -25,6 +27,9 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.util.fastForEachIndexed
 import kotlinx.coroutines.launch
 import net.newpipe.app.composable.TopAppBar
+import net.newpipe.app.composable.focusHighlight
+import net.newpipe.app.composable.requestInitialFocus
+import net.newpipe.app.navigation.LocalNavigator
 import net.newpipe.app.navigation.Navigator
 import net.newpipe.app.preview.ThemePreviewProvider
 import net.newpipe.app.screen.about.navigation.Page
@@ -32,10 +37,9 @@ import net.newpipe.app.theme.currentServiceScheme
 import newpipe.shared.generated.resources.Res
 import newpipe.shared.generated.resources.title_activity_about
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
 
 @Composable
-fun AboutScreen(navigator: Navigator = koinInject()) {
+fun AboutScreen(navigator: Navigator = LocalNavigator.current) {
     AboutScreenContent(
         onNavigateUp = { navigator.navigateUp() }
     )
@@ -84,7 +88,16 @@ fun AboutScreenContent(
                 selectedTabIndex = pagerState.currentPage
             ) {
                 pages.fastForEachIndexed { index, page ->
+                    val interactionSource = remember(index) {
+                        MutableInteractionSource()
+                    }
                     Tab(
+                        // FlipPipe: first tab takes D-pad focus on open,
+                        // so Down reaches the page links from a known place
+                        modifier = Modifier
+                            .requestInitialFocus(index == 0)
+                            .focusHighlight(interactionSource),
+                        interactionSource = interactionSource,
                         selected = pagerState.currentPage == index,
                         text = {
                             Text(

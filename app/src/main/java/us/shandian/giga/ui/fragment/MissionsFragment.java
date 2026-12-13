@@ -3,6 +3,7 @@ package us.shandian.giga.ui.fragment;
 import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.content.SharedPreferences;
@@ -35,6 +36,7 @@ import org.schabi.newpipe.settings.NewPipeSettings;
 import org.schabi.newpipe.streams.io.NoFileManagerSafeGuard;
 import org.schabi.newpipe.streams.io.StoredFileHelper;
 import org.schabi.newpipe.util.FilePickerActivityHelper;
+import org.schabi.newpipe.util.KeyHelper;
 
 import java.io.File;
 import java.io.IOException;
@@ -208,7 +210,9 @@ public class MissionsFragment extends Fragment {
 
     public void showClearDownloadHistoryPrompt() {
         // ask the user whether he wants to just clear history or instead delete files on disk
-        new AlertDialog.Builder(mContext)
+        // FlipPipe: focus Cancel (the neutral button here), so Center
+        // cannot clear or delete by accident.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(mContext)
                 .setTitle(R.string.clear_download_history)
                 .setMessage(R.string.confirm_prompt)
                 // Intentionally misusing buttons' purpose in order to achieve good order
@@ -217,17 +221,17 @@ public class MissionsFragment extends Fragment {
                 .setNeutralButton(R.string.cancel, null)
                 .setPositiveButton(R.string.delete_downloaded_files, (dialog, which) ->
                         showDeleteDownloadedFilesConfirmationPrompt())
-                .show();
+                .show(), DialogInterface.BUTTON_NEUTRAL);
     }
 
     public void showDeleteDownloadedFilesConfirmationPrompt() {
         // make sure the user confirms once more before deleting files on disk
-        new AlertDialog.Builder(mContext)
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(mContext)
                 .setTitle(R.string.delete_downloaded_files_confirm)
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.ok, (dialog, which) ->
                         mAdapter.clearFinishedDownloads(true))
-                .show();
+                .show(), DialogInterface.BUTTON_NEGATIVE);
     }
 
     private void updateList() {
@@ -252,6 +256,11 @@ public class MissionsFragment extends Fragment {
             mSwitch.setTitle(mLinear ? R.string.grid : R.string.list);
             mPrefs.edit().putBoolean("linear", mLinear).apply();
         }
+
+        // FlipPipe: downloads opened (and switched list/grid) with
+        // D-pad focus nowhere; start on the first mission when
+        // nothing meaningful holds focus.
+        KeyHelper.focusFirstItemIfUnfocused(getActivity(), mList);
     }
 
     private void setAdapterButtons() {

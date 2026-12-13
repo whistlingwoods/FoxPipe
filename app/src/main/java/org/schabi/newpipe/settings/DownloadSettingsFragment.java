@@ -24,6 +24,7 @@ import org.schabi.newpipe.R;
 import org.schabi.newpipe.streams.io.NoFileManagerSafeGuard;
 import org.schabi.newpipe.streams.io.StoredDirectoryHelper;
 import org.schabi.newpipe.util.FilePickerActivityHelper;
+import org.schabi.newpipe.util.KeyHelper;
 
 import java.io.File;
 import java.io.IOException;
@@ -152,11 +153,12 @@ public class DownloadSettingsFragment extends BasePreferenceFragment {
     }
 
     private void showMessageDialog(@StringRes final int title, @StringRes final int message) {
-        new AlertDialog.Builder(ctx)
+        // FlipPipe: focus OK so Center dismisses from a known place.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(ctx)
                 .setTitle(title)
                 .setMessage(message)
                 .setPositiveButton(getString(R.string.ok), null)
-                .show();
+                .show(), AlertDialog.BUTTON_POSITIVE);
     }
 
     @Override

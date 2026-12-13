@@ -14,6 +14,7 @@ import androidx.core.text.HtmlCompat;
 
 import org.schabi.newpipe.extractor.StreamingService;
 import org.schabi.newpipe.extractor.stream.Description;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.external_communication.ShareUtils;
 
@@ -34,8 +35,13 @@ public final class TextLinkifier {
     // Looks for hashtags with characters from any language (\p{L}), numbers, or underscores
     private static final Pattern HASHTAGS_PATTERN = Pattern.compile("(#[\\p{L}0-9_]+)");
 
-    public static final Consumer<TextView> SET_LINK_MOVEMENT_METHOD =
-            v -> v.setMovementMethod(LongPressLinkMovementMethod.getInstance());
+    // FlipPipe: linkified text takes D-pad focus (the movement method
+    // makes it focusable), so it also needs the visible focus foreground;
+    // without it focus lands on description/metadata text invisibly.
+    public static final Consumer<TextView> SET_LINK_MOVEMENT_METHOD = v -> {
+        v.setMovementMethod(LongPressLinkMovementMethod.getInstance());
+        KeyHelper.applyFocusForeground(v);
+    };
 
     private TextLinkifier() {
     }

@@ -31,6 +31,7 @@ import org.schabi.newpipe.databinding.ItemMetadataTagsBinding;
 import org.schabi.newpipe.extractor.Image;
 import org.schabi.newpipe.extractor.StreamingService;
 import org.schabi.newpipe.extractor.stream.Description;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.external_communication.ShareUtils;
 import org.schabi.newpipe.util.image.ImageStrategy;
@@ -121,6 +122,20 @@ public abstract class BaseDescriptionFragment extends BaseFragment {
                 enableDescriptionSelection();
             }
         });
+
+        // FlipPipe: in selection mode the movement method that handles
+        // Menu/* link copying is gone and the selection handles need
+        // touch, so Menu/* copies the whole description instead. Outside
+        // selection mode the key falls through to that movement method.
+        binding.detailDescriptionView.setOnKeyListener((v, keyCode, event) -> {
+            if (binding.detailDescriptionNoteView.getVisibility() == View.VISIBLE
+                    && KeyHelper.isContextKey(keyCode, event)) {
+                ShareUtils.copyToClipboard(requireContext(),
+                        binding.detailDescriptionView.getText().toString());
+                return true;
+            }
+            return false;
+        });
     }
 
     private void enableDescriptionSelection() {
@@ -165,6 +180,8 @@ public abstract class BaseDescriptionFragment extends BaseFragment {
             ShareUtils.copyToClipboard(requireContext(), content);
             return true;
         });
+        // FlipPipe: Menu/* copies the metadata value, like long-pressing its label.
+        KeyHelper.installLongClickKey(itemBinding.metadataTypeView);
 
         if (linkifyContent) {
             TextLinkifier.fromPlainText(itemBinding.metadataContentView, content, null, null,
@@ -239,6 +256,15 @@ public abstract class BaseDescriptionFragment extends BaseFragment {
 
         itemBinding.metadataContentView.setText(urls);
         itemBinding.metadataContentView.setMovementMethod(LinkMovementMethod.getInstance());
+        // FlipPipe: visible D-pad focus on the image-size links, and
+        // Menu/* on the label copies the preferred image URL, like the
+        // other metadata rows.
+        KeyHelper.applyFocusForeground(itemBinding.metadataContentView);
+        itemBinding.metadataTypeView.setOnLongClickListener(v -> {
+            ShareUtils.copyToClipboard(requireContext(), preferredImageUrl);
+            return true;
+        });
+        KeyHelper.installLongClickKey(itemBinding.metadataTypeView);
         layout.addView(itemBinding.getRoot());
     }
 
@@ -254,6 +280,12 @@ public abstract class BaseDescriptionFragment extends BaseFragment {
                 chip.setText(tag);
                 chip.setOnClickListener(this::onTagClick);
                 chip.setOnLongClickListener(this::onTagLongClick);
+                // FlipPipe: tag chips must take D-pad focus; Menu/* copies the tag.
+                // The chip's Material bridge theme has no focused_selector,
+                // so resolve the focus foreground from the app theme.
+                chip.setFocusable(true);
+                KeyHelper.applyFocusForeground(chip, requireContext());
+                KeyHelper.installLongClickKey(chip);
                 itemBinding.metadataTagsChips.addView(chip);
             });
 

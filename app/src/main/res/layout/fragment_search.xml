@@ -11,6 +11,9 @@
         android:layout_height="wrap_content"
         android:layout_alignTop="@id/error_panel"
         android:background="?attr/selectableItemBackground"
+        android:clickable="true"
+        android:focusable="true"
+        android:foreground="?attr/focused_selector"
         android:padding="12dp"
         android:textSize="@dimen/search_suggestion_text_size"
         tools:text="Showing results for lorem ipsum dolor sit amet consectetur adipisci elit" />

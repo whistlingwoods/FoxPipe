@@ -17,6 +17,7 @@ import org.schabi.newpipe.R
 import org.schabi.newpipe.database.subscription.NotificationMode
 import org.schabi.newpipe.databinding.FragmentChannelsNotificationsBinding
 import org.schabi.newpipe.local.subscription.SubscriptionManager
+import org.schabi.newpipe.util.KeyHelper
 
 /**
  * [NotificationModeConfigFragment] is a settings fragment
@@ -62,7 +63,19 @@ class NotificationModeConfigFragment : Fragment() {
         loader?.dispose()
         loader = subscriptionManager.subscriptions()
             .observeOn(AndroidSchedulers.mainThread())
-            .subscribe(adapter::update)
+            .subscribe { subscriptions ->
+                // FlipPipe: start D-pad focus on the first channel once
+                // the async list lands; repeat emissions (a toggle
+                // rewrites the list) must not steal focus back.
+                adapter.update(subscriptions) {
+                    if (_binding != null) {
+                        KeyHelper.focusFirstItemIfUnfocused(
+                            activity,
+                            binding.recyclerView
+                        )
+                    }
+                }
+            }
     }
 
     override fun onDestroyView() {

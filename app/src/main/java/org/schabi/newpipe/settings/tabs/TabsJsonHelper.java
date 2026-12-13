@@ -19,11 +19,16 @@ import java.util.stream.Collectors;
 public final class TabsJsonHelper {
     private static final String JSON_TABS_ARRAY_KEY = "tabs";
 
+    // FlipPipe: music-first default tabs. The trending kiosk is a video
+    // surface and costs a fetch on every cold start; feed, subscriptions,
+    // bookmarks and history are where a flip-phone music player lives.
+    // Saved tab choices are untouched and the kiosk can be re-added in
+    // Choose Tabs settings.
     private static final List<Tab> FALLBACK_INITIAL_TABS_LIST = List.of(
-            Tab.Type.DEFAULT_KIOSK.getTab(),
             Tab.Type.FEED.getTab(),
             Tab.Type.SUBSCRIPTIONS.getTab(),
-            Tab.Type.BOOKMARKS.getTab());
+            Tab.Type.BOOKMARKS.getTab(),
+            Tab.Type.HISTORY.getTab());
 
     private TabsJsonHelper() { }
 

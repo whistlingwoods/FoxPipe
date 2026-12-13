@@ -16,7 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,12 +26,15 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.newpipe.app.composable.EditTextPreference
+import net.newpipe.app.composable.FocusTextButton
 import net.newpipe.app.composable.ListPreference
 import net.newpipe.app.composable.ListPreferenceEntry
 import net.newpipe.app.composable.PreferenceRow
 import net.newpipe.app.composable.SwitchPreference
 import net.newpipe.app.composable.TopAppBar
 import net.newpipe.app.composable.noFileManagerMessage
+import net.newpipe.app.composable.requestInitialFocus
+import net.newpipe.app.navigation.LocalNavigator
 import net.newpipe.app.navigation.Navigator
 import net.newpipe.app.platform.DownloadFolderError
 import net.newpipe.app.platform.DownloadStorageActions
@@ -89,7 +91,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun DownloadSettingsScreen(
-    navigator: Navigator = koinInject(),
+    navigator: Navigator = LocalNavigator.current,
     viewModel: DownloadSettingsViewModel = koinViewModel(),
     storage: DownloadStorageActions = koinInject()
 ) {
@@ -230,6 +232,7 @@ fun DownloadSettingsScreenContent(
                 .padding(WindowInsets.navigationBars.asPaddingValues())
         ) {
             SwitchPreference(
+                modifier = Modifier.requestInitialFocus(),
                 title = stringResource(Res.string.downloads_storage_ask_title),
                 summary = storageAskSummary,
                 checked = storageAsk,
@@ -352,7 +355,7 @@ private fun DownloadFolderErrorDialog(
         title = { Text(text = title) },
         text = { Text(text = message) },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(text = stringResource(Res.string.ok)) }
+            FocusTextButton(onClick = onDismiss) { Text(text = stringResource(Res.string.ok)) }
         }
     )
 }

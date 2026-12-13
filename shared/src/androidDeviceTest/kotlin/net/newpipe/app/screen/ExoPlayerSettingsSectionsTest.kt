@@ -42,7 +42,7 @@ class ExoPlayerSettingsSectionsTest {
     fun loadIntervalSummaryShowsSelectedEntryLabel() = runComposeUiTest {
         setContent { Hosted { ExoPlayerSettingsSectionsContent() } }
 
-        onNodeWithText(getString(Res.string.progressive_load_interval_summary, "64 KiB"))
+        onNodeWithText(getString(Res.string.progressive_load_interval_summary, "16 KiB"))
             .assertIsDisplayed()
     }
 

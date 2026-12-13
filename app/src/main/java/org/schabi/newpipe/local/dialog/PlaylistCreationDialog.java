@@ -14,6 +14,7 @@ import org.schabi.newpipe.R;
 import org.schabi.newpipe.database.stream.model.StreamEntity;
 import org.schabi.newpipe.databinding.DialogEditTextBinding;
 import org.schabi.newpipe.local.playlist.LocalPlaylistManager;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.ThemeHelper;
 
 import java.util.List;
@@ -50,6 +51,8 @@ public final class PlaylistCreationDialog extends PlaylistDialog {
         dialogBinding.getRoot().getContext().setTheme(ThemeHelper.getDialogTheme(requireContext()));
         dialogBinding.dialogEditText.setHint(R.string.name);
         dialogBinding.dialogEditText.setInputType(InputType.TYPE_CLASS_TEXT);
+        // FlipPipe: force the keypad IME up so letters type, not digits.
+        KeyHelper.showKeyboardForced(dialogBinding.dialogEditText);
 
         final Builder dialogBuilder = new Builder(requireContext(),
                 ThemeHelper.getDialogTheme(requireContext()))

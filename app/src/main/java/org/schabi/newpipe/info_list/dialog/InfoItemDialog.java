@@ -24,6 +24,7 @@ import org.schabi.newpipe.extractor.InfoItem;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.extractor.stream.StreamType;
 import org.schabi.newpipe.player.helper.PlayerHolder;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.StreamTypeUtil;
 import org.schabi.newpipe.util.external_communication.KoreUtils;
 
@@ -84,6 +85,9 @@ public final class InfoItemDialog {
 
     public void show() {
         dialog.show();
+        // FlipPipe: Menu/* opened this menu; land D-pad focus on its
+        // first entry so Center and up/down work immediately.
+        KeyHelper.focusDialogList(dialog, 0);
     }
 
     /**

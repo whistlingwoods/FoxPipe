@@ -68,8 +68,12 @@ public final class FocusOverlayView extends Drawable implements
 
     public FocusOverlayView(final Context context) {
         rectPaint.setStyle(Paint.Style.STROKE);
-        rectPaint.setStrokeWidth(2);
-        rectPaint.setColor(context.getResources().getColor(R.color.white));
+        // FlipPipe: upstream's 2px white stroke is invisible on light
+        // themes at flip-phone density; use the red accent (visible on
+        // light and dark) at a density-scaled width.
+        rectPaint.setStrokeWidth(2 * context.getResources().getDisplayMetrics().density);
+        rectPaint.setColor(context.getResources()
+                .getColor(R.color.light_settings_accent_color));
     }
 
     @Override

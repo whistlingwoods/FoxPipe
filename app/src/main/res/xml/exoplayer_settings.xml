@@ -14,7 +14,7 @@
         app:iconSpaceReserved="false" />
 
     <SwitchPreferenceCompat
-        android:defaultValue="false"
+        android:defaultValue="true"
         android:key="@string/use_exoplayer_decoder_fallback_key"
         android:summary="@string/use_exoplayer_decoder_fallback_summary"
         android:title="@string/use_exoplayer_decoder_fallback_title"
@@ -22,7 +22,7 @@
         app:iconSpaceReserved="false" />
 
     <SwitchPreferenceCompat
-        android:defaultValue="false"
+        android:defaultValue="true"
         android:key="@string/disable_media_tunneling_key"
         android:summary="@string/disable_media_tunneling_summary"
         android:title="@string/disable_media_tunneling_title"

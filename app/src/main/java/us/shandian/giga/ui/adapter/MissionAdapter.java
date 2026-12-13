@@ -32,6 +32,7 @@ import android.os.Handler;
 import android.os.Message;
 import android.util.Log;
 import android.view.HapticFeedbackConstants;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -64,6 +65,7 @@ import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.error.UserAction;
 import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.streams.io.StoredFileHelper;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.external_communication.ShareUtils;
@@ -552,9 +554,11 @@ public class MissionAdapter extends Adapter<ViewHolder> implements Handler.Callb
             );
         }
 
-        builder.setNegativeButton(R.string.ok, (dialog, which) -> dialog.cancel())
+        // FlipPipe: focus OK, not Report, so Center just dismisses.
+        KeyHelper.focusDialogButton(builder
+                .setNegativeButton(R.string.ok, (dialog, which) -> dialog.cancel())
                 .setTitle(mission.storage.getName())
-                .show();
+                .show(), AlertDialog.BUTTON_NEGATIVE);
     }
 
     private void showError(DownloadMission mission, UserAction action, @StringRes int reason) {
@@ -605,6 +609,8 @@ public class MissionAdapter extends Adapter<ViewHolder> implements Handler.Callb
                 mHandler.removeCallbacksAndMessages(DELETE);
             });
             mSnackbar.setActionTextColor(Color.YELLOW);
+            // FlipPipe: D-pad focus lands on Undo before it expires.
+            KeyHelper.focusSnackbarAction(mSnackbar);
             mSnackbar.show();
 
             HandlerCompat.postDelayed(mHandler, this::deleteFinishedDownloads, DELETE, 5000);
@@ -910,6 +916,52 @@ public class MissionAdapter extends Adapter<ViewHolder> implements Handler.Callb
                 showPopupMenu();
                 return true;
             });
+
+            // FlipPipe: no long-press on a flip phone - Menu (or *) on a
+            // focused download opens the same popup as long-pressing it.
+            // Del deletes the focused download (entry and file, with the
+            // same undo snackbar as the popup's Delete) wherever the
+            // popup would offer Delete - never while it is running.
+            itemView.setOnKeyListener((v, keyCode, event) -> {
+                if (event.getAction() != KeyEvent.ACTION_DOWN) {
+                    return false;
+                }
+                // FlipPipe: first press only - holding Menu/*/Del must
+                // not reopen the popup or delete per auto-repeat.
+                if (event.getRepeatCount() > 0
+                        && (keyCode == KeyEvent.KEYCODE_MENU
+                        || keyCode == KeyEvent.KEYCODE_STAR
+                        || keyCode == KeyEvent.KEYCODE_DEL)) {
+                    return true;
+                }
+                if (keyCode == KeyEvent.KEYCODE_MENU
+                        || keyCode == KeyEvent.KEYCODE_STAR) {
+                    return v.performLongClick();
+                }
+                if (keyCode == KeyEvent.KEYCODE_DEL) {
+                    return deleteFocusedMission();
+                }
+                return false;
+            });
+        }
+
+        // FlipPipe: Del-key delete, mirroring the popup Delete visibility
+        // rules in showPopupMenu() below.
+        private boolean deleteFocusedMission() {
+            if (item == null || item.mission == null) {
+                return false;
+            }
+            final DownloadMission mission =
+                    item.mission instanceof DownloadMission
+                            ? (DownloadMission) item.mission : null;
+            if (mission != null && !mission.hasInvalidStorage()
+                    && (mission.isPsRunning() || mission.running)) {
+                return false;
+            }
+            mDeleter.append(item.mission, true);
+            applyChanges();
+            checkMasterButtonsVisibility();
+            return true;
         }
 
         private void showPopupMenu() {

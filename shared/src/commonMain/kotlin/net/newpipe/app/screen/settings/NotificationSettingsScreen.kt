@@ -36,8 +36,10 @@ import net.newpipe.app.composable.PreferenceRow
 import net.newpipe.app.composable.SwitchPreference
 import net.newpipe.app.composable.TopAppBar
 import net.newpipe.app.composable.localizedDuration
+import net.newpipe.app.composable.requestInitialFocus
 import net.newpipe.app.model.ChannelNotificationCount
 import net.newpipe.app.navigation.Destination
+import net.newpipe.app.navigation.LocalNavigator
 import net.newpipe.app.navigation.Navigator
 import net.newpipe.app.platform.NotificationActions
 import net.newpipe.app.preferences.NotificationPreferences.DEFAULT_ENABLE_STREAMS_NOTIFICATIONS
@@ -67,7 +69,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun NotificationSettingsScreen(
-    navigator: Navigator = koinInject(),
+    navigator: Navigator = LocalNavigator.current,
     viewModel: NotificationSettingsViewModel = koinViewModel(),
     notificationActions: NotificationActions = koinInject()
 ) {
@@ -168,6 +170,7 @@ fun NotificationSettingsScreenContent(
                 .padding(WindowInsets.navigationBars.asPaddingValues())
         ) {
             PreferenceRow(
+                modifier = Modifier.requestInitialFocus(),
                 title = stringResource(Res.string.settings_category_player_notification_title),
                 summary = stringResource(Res.string.settings_category_player_notification_summary),
                 enabled = playerNotificationEnabled,

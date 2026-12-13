@@ -20,6 +20,8 @@
 
         <item name="android:windowBackground">@color/light_background_color</item>
         <item name="nnf_separator_color">@color/light_separator_color</item>
+        <!-- FlipPipe: D-pad focus must be visible in the file picker too -->
+        <item name="focused_selector">@drawable/selector_focused_light</item>
 
         <item name="alertDialogTheme">@style/FilePickerAlertDialogThemeLight</item>
     </style>
@@ -34,6 +36,8 @@
 
         <item name="android:windowBackground">@color/dark_background_color</item>
         <item name="nnf_separator_color">@color/black_separator_color</item>
+        <!-- FlipPipe: D-pad focus must be visible in the file picker too -->
+        <item name="focused_selector">@drawable/selector_focused_dark</item>
 
         <item name="alertDialogTheme">@style/FilePickerAlertDialogThemeDark</item>
     </style>
@@ -66,7 +70,16 @@
         <item name="tint">?attr/actionColor</item>
     </style>
 
-    <style name="DarkPopupMenu" parent="ThemeOverlay.AppCompat.Dark.ActionBar" />
+    <!-- FlipPipe: these overlays replace the app theme's selectable
+         backgrounds with stock touch ripples, so D-pad focus on toolbar
+         actions (search, refresh, overflow, navigation) and on popup
+         menu rows was invisible. Point them at the focused-state
+         selectors the rest of the app uses. -->
+    <style name="DarkPopupMenu" parent="ThemeOverlay.AppCompat.Dark.ActionBar">
+        <item name="android:listSelector">@drawable/selector_list_item</item>
+        <item name="android:selectableItemBackground">@drawable/selector_selectable_item_dark</item>
+        <item name="selectableItemBackgroundBorderless">@drawable/selector_selectable_item_dark</item>
+    </style>
 
     <style name="ToolbarTheme" parent="ThemeOverlay.AppCompat.Dark.ActionBar">
         <item name="popupTheme">@style/ToolbarPopupTheme</item>
@@ -74,9 +87,14 @@
         <item name="android:textColorSecondary">?attr/actionColor</item>
         <item name="tint">?attr/actionColor</item>
         <item name="iconTint">?attr/actionColor</item>
+        <item name="android:selectableItemBackground">@drawable/selector_selectable_item_dark</item>
+        <item name="selectableItemBackgroundBorderless">@drawable/selector_selectable_item_dark</item>
     </style>
     <style name="ToolbarPopupTheme" parent="ThemeOverlay.AppCompat.DayNight.ActionBar">
         <item name="tint">@color/contrastColor</item>
+        <item name="android:listSelector">@drawable/selector_list_item</item>
+        <item name="android:selectableItemBackground">@drawable/selector_selectable_item_dark</item>
+        <item name="selectableItemBackgroundBorderless">@drawable/selector_selectable_item_dark</item>
     </style>
     <style name="ContrastToolbarTheme" parent="ThemeOverlay.AppCompat.DayNight.ActionBar">
         <item name="popupTheme">@style/ToolbarPopupTheme</item>
@@ -85,6 +103,8 @@
         <item name="tint">@color/contrastColor</item>
         <item name="iconTint">@color/contrastColor</item>
         <item name="toolbarSearchColor">@color/contrastColor</item>
+        <item name="android:selectableItemBackground">@drawable/selector_selectable_item_dark</item>
+        <item name="selectableItemBackgroundBorderless">@drawable/selector_selectable_item_dark</item>
     </style>
 
     <style name="WhiteTintTheme">

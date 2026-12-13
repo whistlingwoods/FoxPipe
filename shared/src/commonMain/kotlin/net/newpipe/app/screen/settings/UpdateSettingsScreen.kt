@@ -28,6 +28,8 @@ import kotlinx.coroutines.launch
 import net.newpipe.app.composable.PreferenceRow
 import net.newpipe.app.composable.SwitchPreference
 import net.newpipe.app.composable.TopAppBar
+import net.newpipe.app.composable.requestInitialFocus
+import net.newpipe.app.navigation.LocalNavigator
 import net.newpipe.app.navigation.Navigator
 import net.newpipe.app.platform.UpdateActions
 import net.newpipe.app.preferences.UpdatePreferences.DEFAULT_UPDATE_APP
@@ -46,7 +48,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun UpdateSettingsScreen(
-    navigator: Navigator = koinInject(),
+    navigator: Navigator = LocalNavigator.current,
     viewModel: UpdateSettingsViewModel = koinViewModel(),
     updateActions: UpdateActions = koinInject()
 ) {
@@ -88,6 +90,7 @@ fun UpdateSettingsScreenContent(
                 .padding(WindowInsets.navigationBars.asPaddingValues())
         ) {
             SwitchPreference(
+                modifier = Modifier.requestInitialFocus(),
                 title = stringResource(Res.string.updates_setting_title),
                 summary = stringResource(Res.string.updates_setting_description),
                 checked = updateChecksEnabled,

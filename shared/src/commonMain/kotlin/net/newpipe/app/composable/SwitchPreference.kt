@@ -5,6 +5,7 @@
 
 package net.newpipe.app.composable
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
@@ -12,9 +13,11 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -44,15 +47,22 @@ fun SwitchPreference(
     summary: String? = null,
     enabled: Boolean = true
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
-        modifier = modifier.alpha(if (enabled) 1f else DISABLED_ALPHA),
+        modifier = Modifier.alpha(if (enabled) 1f else DISABLED_ALPHA),
         verticalAlignment = Alignment.CenterVertically
     ) {
         ListItem(
+            // FlipPipe: the caller modifier lands on the focusable row,
+            // not the outer Row, so requestInitialFocus can reach it.
             modifier = Modifier
                 .weight(1f)
+                .then(modifier)
+                .focusHighlight(interactionSource)
                 .toggleable(
                     value = checked,
+                    interactionSource = interactionSource,
+                    indication = null,
                     enabled = enabled,
                     role = Role.Switch,
                     onValueChange = onCheckedChange
@@ -63,6 +73,9 @@ fun SwitchPreference(
         Switch(
             modifier = Modifier
                 .padding(end = SWITCH_END_PADDING)
+                // FlipPipe: the row is the one D-pad stop; the switch
+                // itself must not take a second, invisible focus.
+                .focusProperties { canFocus = false }
                 .clearAndSetSemantics {},
             checked = checked,
             onCheckedChange = onCheckedChange,

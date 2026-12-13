@@ -32,8 +32,8 @@ object AppearancePreferences {
 
     const val DEFAULT_THEME = THEME_AUTO_DEVICE
     const val DEFAULT_NIGHT_THEME = THEME_DARK
-    const val DEFAULT_TABLET_MODE = TABLET_MODE_AUTO
-    const val DEFAULT_LIST_VIEW_MODE = LIST_VIEW_AUTO
-    const val DEFAULT_HOLD_TO_APPEND = true
+    const val DEFAULT_TABLET_MODE = TABLET_MODE_OFF
+    const val DEFAULT_LIST_VIEW_MODE = LIST_VIEW_LIST
+    const val DEFAULT_HOLD_TO_APPEND = false
     const val DEFAULT_MAIN_TABS_POSITION = false
 }

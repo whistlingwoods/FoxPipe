@@ -53,8 +53,11 @@ public final class SeekbarPreviewThumbnailHelper {
 
     @SeekbarPreviewThumbnailType
     public static int getSeekbarPreviewThumbnailType(@NonNull final Context context) {
+        // FlipPipe: no seekbar previews by default (keypad seeking, audio-first,
+        // no thumbnail fetches); an explicit choice in settings still wins.
         final String type = PreferenceManager.getDefaultSharedPreferences(context).getString(
-                context.getString(R.string.seekbar_preview_thumbnail_key), "");
+                context.getString(R.string.seekbar_preview_thumbnail_key),
+                context.getString(R.string.seekbar_preview_thumbnail_none));
         if (type.equals(context.getString(R.string.seekbar_preview_thumbnail_none))) {
             return NONE;
         } else if (type.equals(context.getString(R.string.seekbar_preview_thumbnail_low_quality))) {

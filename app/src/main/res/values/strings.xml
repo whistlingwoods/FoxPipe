@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
-    <string name="main_bg_subtitle">Tap the magnifying glass to get started.</string>
+    <string name="main_bg_subtitle">Press # to search and get started.</string>
     <string name="upload_date_text">Published on %1$s</string>
     <string name="no_player_found">No stream player found. Install VLC?</string>
     <string name="no_player_found_toast">No stream player found (you can install VLC to play it).</string>
@@ -62,8 +62,8 @@
     <string name="notification_action_2_title">Third action button</string>
     <string name="notification_action_3_title">Fourth action button</string>
     <string name="notification_action_4_title">Fifth action button</string>
-    <string name="notification_actions_summary">Edit each notification action below by tapping on it. Select up to three of them to be shown in the compact notification by using the checkboxes on the right.</string>
-    <string name="notification_actions_summary_android13">Edit each notification action below by tapping on it. The first three actions (play/pause, previous and next) are set by the system and cannot be customized.</string>
+    <string name="notification_actions_summary">Edit each notification action below by selecting it. Select up to three of them to be shown in the compact notification by using the checkboxes on the right.</string>
+    <string name="notification_actions_summary_android13">Edit each notification action below by selecting it. The first three actions (play/pause, previous and next) are set by the system and cannot be customized.</string>
     <string name="notification_actions_at_most_three">You can select at most three actions to show in the compact notification!</string>
     <string name="notification_action_repeat">Repeat</string>
     <string name="notification_action_shuffle">Shuffle</string>
@@ -114,6 +114,7 @@
     <string name="right_gesture_control_summary">Choose gesture for right half of player screen</string>
     <string name="right_gesture_control_title">Right gesture action</string>
     <string name="brightness">Brightness</string>
+    <string name="brightness_system">Brightness: system</string>
     <string name="volume">Volume</string>
     <string name="none">None</string>
     <string name="show_search_suggestions_title">Search suggestions</string>
@@ -135,7 +136,7 @@
     <string name="start_main_player_fullscreen_title">Start main player in fullscreen</string>
     <string name="start_main_player_fullscreen_summary">Do not start videos in the mini player, but turn to fullscreen mode directly, if auto rotation is locked. You can still access the mini player by exiting fullscreen</string>
     <string name="autoplay_title">Autoplay</string>
-    <string name="show_hold_to_append_title">Show \"Hold to enqueue\" tip</string>
+    <string name="show_hold_to_append_title">Show \"Menu/* to enqueue\" tip</string>
     <string name="show_hold_to_append_summary">Show tip when pressing the background or the popup button in video \"Details:\"</string>
     <string name="unsupported_url">Unsupported URL</string>
     <string name="unsupported_url_dialog_message">Could not recognize the URL. Open with another app?</string>
@@ -186,6 +187,23 @@
     <string name="artists">Artists</string>
     <string name="disabled">Disabled</string>
     <string name="clear">Clear</string>
+    <string name="clear_queue_keep_current">Clear queue (keep current)</string>
+    <string name="clear_queue_keep_current_message">Remove every track except the one playing now?</string>
+    <string name="queue_still_loading">Queue is still loading</string>
+    <string name="remove_duplicates_queue_message">Remove every duplicate track, keeping the first copy of each and the track playing now?</string>
+    <string name="duplicates_removed">%d duplicate(s) removed</string>
+    <string name="no_duplicates_in_queue">No duplicates in queue</string>
+    <string name="remove_played">Remove played tracks</string>
+    <string name="remove_played_message">Remove every track before the one playing now?</string>
+    <string name="played_removed">%d played track(s) removed</string>
+    <string name="no_played_in_queue">No played tracks to remove</string>
+    <string name="reverse_upcoming">Reverse upcoming tracks</string>
+    <string name="upcoming_reversed">%d upcoming track(s) reversed</string>
+    <string name="no_upcoming_to_reverse">No upcoming tracks to reverse</string>
+    <string name="sort_upcoming">Sort upcoming tracks by title</string>
+    <string name="sort_upcoming_message">Sort every track after the one playing now alphabetically by title? The current order cannot be restored.</string>
+    <string name="upcoming_sorted">%d upcoming track(s) sorted by title</string>
+    <string name="upcoming_already_sorted">Upcoming tracks are already sorted</string>
     <string name="best_resolution">Best resolution</string>
     <string name="undo">Undo</string>
     <string name="file_deleted">File deleted</string>
@@ -197,7 +215,7 @@
     <string name="notification_channel_name">NewPipe notification</string>
     <string name="notification_channel_description">Notifications for NewPipe\'s player</string>
     <string name="app_update_notification_channel_name">App update notification</string>
-    <string name="app_update_notification_channel_description">Notifications for new NewPipe versions</string>
+    <string name="app_update_notification_channel_description">Notifications for new FlipPipe versions</string>
     <string name="hash_channel_name">Video hash notification</string>
     <string name="hash_channel_description">Notifications for video hashing progress</string>
     <string name="streams_notification_channel_name">New streams</string>
@@ -260,7 +278,7 @@
     <string name="permission_display_over_apps_message">In order to use the Popup Player, please select %1$s in the following Android settings menu and enable %2$s.</string>
     <string name="permission_display_over_apps_permission_name">“Allow display over other apps”</string>
     <!-- error activity -->
-    <string name="error_report_notification_title">NewPipe encountered an error, tap to report</string>
+    <string name="error_report_notification_title">FlipPipe encountered an error, select to report</string>
     <string name="error_report_notification_toast">An error occurred, see the notification</string>
     <string name="sorry_string">Sorry, that should not have happened.</string>
     <string name="error_report_button_text">Report via e-mail</string>
@@ -285,7 +303,7 @@
     <string name="search_no_results">No results</string>
     <string name="empty_list_subtitle">Nothing here but crickets</string>
     <string name="import_subscriptions_hint">Import or export subscriptions from the 3-dot menu</string>
-    <string name="detail_drag_description">Drag to reorder</string>
+    <string name="detail_drag_description">Reorder handle</string>
     <string name="video">Video</string>
     <string name="audio">Audio</string>
     <string name="retry">Retry</string>
@@ -345,7 +363,7 @@
     <string name="msg_threads">Threads</string>
     <string name="msg_error">Error</string>
     <string name="msg_running">NewPipe Downloading</string>
-    <string name="msg_running_detail">Tap for details</string>
+    <string name="msg_running_detail">Select for details</string>
     <string name="msg_calculating_hash">Calculating hash</string>
     <string name="msg_wait">Please wait…</string>
     <string name="msg_copied">Copied to clipboard</string>
@@ -400,7 +418,7 @@
     <!-- Content -->
     <string name="main_page_content">Content of main page</string>
     <string name="main_page_content_summary">What tabs are shown on the main page</string>
-    <string name="main_page_content_swipe_remove">Swipe items to remove them</string>
+    <string name="main_page_content_swipe_remove">Press Del to remove an item, Menu or * to move it</string>
     <string name="blank_page_summary">Blank page</string>
     <string name="kiosk_page_summary">Kiosk page</string>
     <string name="default_kiosk_page_summary">Default Kiosk</string>
@@ -430,16 +448,34 @@
     <!-- Play Queue -->
     <string name="title_activity_play_queue">Play queue</string>
     <string name="play_queue_remove">Remove</string>
+    <string name="play_queue_move_up">Move up</string>
+    <string name="play_queue_move_down">Move down</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="sleep_timer_off">Sleep timer off</string>
+    <string name="sleep_timer_set">Sleep timer: %1$d minutes</string>
+    <string name="sleep_timer_expired">Sleep timer: playback paused</string>
+    <string name="popup_position_top_left">Popup: top left</string>
+    <string name="popup_position_top_right">Popup: top right</string>
+    <string name="popup_position_bottom_right">Popup: bottom right</string>
+    <string name="popup_position_bottom_left">Popup: bottom left</string>
+    <string name="popup_position_center">Popup: center</string>
+    <string name="popup_size_percent">Popup size: %1$d%%</string>
+    <string name="remove">Remove</string>
     <string name="play_queue_stream_detail">Details</string>
     <string name="play_queue_audio_settings">Audio Settings</string>
     <string name="play_queue_audio_track">Audio: %s</string>
     <string name="audio_track">Audio track</string>
-    <string name="hold_to_append">Hold to enqueue</string>
+    <string name="hold_to_append">Press Menu or * to enqueue</string>
     <string name="show_channel_details">Show channel details</string>
     <string name="enqueue_stream">Enqueue</string>
     <string name="enqueued">Enqueued</string>
     <string name="enqueue_next_stream">Enqueue next</string>
     <string name="enqueued_next">Enqueued next</string>
+    <string name="enqueuing_playlist">Enqueuing playlist…</string>
+    <string name="playlist_enqueue_failed">Could not load playlist to enqueue</string>
+    <string name="enqueuing_channel">Enqueuing channel…</string>
+    <string name="channel_enqueue_failed">Could not load channel to enqueue</string>
     <string name="start_here_on_background">Start playing in the background</string>
     <string name="start_here_on_popup">Start playing in a popup</string>
     <string name="loading_stream_details">Loading stream details…</string>
@@ -607,9 +643,9 @@
     <string name="low_quality_smaller">Low quality (smaller)</string>
     <string name="dont_show">Don\'t show</string>
     <!-- App update notification -->
-    <string name="app_update_unavailable_toast">You are running the latest version of NewPipe</string>
-    <string name="app_update_available_notification_title">NewPipe update is available!</string>
-    <string name="app_update_available_notification_text">Tap to download %s</string>
+    <string name="app_update_unavailable_toast">You are running the latest version of FlipPipe</string>
+    <string name="app_update_available_notification_title">FlipPipe update is available!</string>
+    <string name="app_update_available_notification_text">Select to download %s</string>
     <string name="missions_header_finished">Finished</string>
     <string name="missions_header_pending">Pending</string>
     <string name="paused">paused</string>
@@ -716,6 +752,37 @@
     <string name="feed_notification_loading">Loading feed…</string>
     <string name="feed_processing_message">Processing feed…</string>
     <string name="feed_new_items">New feed items</string>
+    <string name="feed_refresh">Refresh feed</string>
+    <string name="feed_play_all_background">Play feed in background</string>
+    <string name="search_play_all_background">Play results in background</string>
+    <string name="kiosk_play_all_background">Play all in background</string>
+    <string name="related_play_all_background">Play related in background</string>
+    <string name="channel_play_all_background">Play channel in background</string>
+    <string name="feed_enqueue_all">Enqueue feed</string>
+    <string name="search_enqueue_all">Enqueue results</string>
+    <string name="kiosk_enqueue_all">Enqueue all</string>
+    <string name="related_enqueue_all">Enqueue related</string>
+    <string name="channel_enqueue_all">Enqueue channel</string>
+    <string name="playlist_play_all_background">Play playlist in background</string>
+    <string name="playlist_enqueue_all">Enqueue playlist</string>
+    <string name="history_play_all_background">Play history in background</string>
+    <string name="history_enqueue_all">Enqueue history</string>
+    <string name="feed_shuffle_background">Shuffle feed in background</string>
+    <string name="search_shuffle_background">Shuffle results in background</string>
+    <string name="kiosk_shuffle_background">Shuffle all in background</string>
+    <string name="channel_shuffle_background">Shuffle channel in background</string>
+    <string name="playlist_shuffle_background">Shuffle playlist in background</string>
+    <string name="history_shuffle_background">Shuffle history in background</string>
+    <string name="related_shuffle_background">Shuffle related in background</string>
+    <string name="feed_enqueue_next">Enqueue feed next</string>
+    <string name="search_enqueue_next">Enqueue results next</string>
+    <string name="kiosk_enqueue_next">Enqueue all next</string>
+    <string name="related_enqueue_next">Enqueue related next</string>
+    <string name="channel_enqueue_next">Enqueue channel next</string>
+    <string name="playlist_enqueue_next">Enqueue playlist next</string>
+    <string name="history_enqueue_next">Enqueue history next</string>
+    <string name="loading_channel">Loading channel…</string>
+    <string name="channel_play_failed">Could not load channel to play</string>
     <string name="feed_group_dialog_select_subscriptions">Select subscriptions</string>
     <string name="feed_group_dialog_empty_selection">No subscription selected</string>
     <plurals name="feed_group_dialog_selection_count">
@@ -781,7 +848,7 @@
     <string name="select_night_theme_toast">You can select your favorite night theme below</string>
     <string name="night_theme_available">This option is only available if %s is selected for Theme</string>
     <string name="download_has_started">Download has started</string>
-    <string name="description_select_note">You can now select text inside the description. Note that the page may flicker and links may not be clickable while in selection mode.</string>
+    <string name="description_select_note">You can now select text inside the description, or press Menu/* to copy the whole description. Note that the page may flicker and links may not be clickable while in selection mode.</string>
     <string name="description_select_enable">Enable selecting text in the description</string>
     <string name="description_select_disable">Disable selecting text in the description</string>
     <string name="metadata_category">Category</string>

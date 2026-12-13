@@ -76,7 +76,9 @@ import org.schabi.newpipe.ktx.slideUp
 import org.schabi.newpipe.local.feed.item.StreamItem
 import org.schabi.newpipe.local.feed.service.FeedLoadService
 import org.schabi.newpipe.local.subscription.SubscriptionManager
+import org.schabi.newpipe.player.playqueue.SinglePlayQueue
 import org.schabi.newpipe.util.DeviceUtils
+import org.schabi.newpipe.util.KeyHelper
 import org.schabi.newpipe.util.Localization
 import org.schabi.newpipe.util.NavigationHelper
 import org.schabi.newpipe.util.ThemeHelper.getGridSpanCountStreams
@@ -233,24 +235,75 @@ class FeedFragment : BaseStateFragment<FeedState>() {
             val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(requireContext())
 
             val usingDedicatedMethod = sharedPreferences
-                .getBoolean(getString(R.string.feed_use_dedicated_fetch_method_key), false)
+                .getBoolean(getString(R.string.feed_use_dedicated_fetch_method_key), true)
             val enableDisableButtonText = when {
                 usingDedicatedMethod -> R.string.feed_use_dedicated_fetch_method_disable_button
                 else -> R.string.feed_use_dedicated_fetch_method_enable_button
             }
 
-            AlertDialog.Builder(requireContext())
-                .setMessage(R.string.feed_use_dedicated_fetch_method_help_text)
-                .setNeutralButton(enableDisableButtonText) { _, _ ->
-                    sharedPreferences.edit {
-                        putBoolean(getString(R.string.feed_use_dedicated_fetch_method_key), !usingDedicatedMethod)
+            // FlipPipe: focus OK, the safe way out of the help text.
+            KeyHelper.focusDialogButton(
+                AlertDialog.Builder(requireContext())
+                    .setMessage(R.string.feed_use_dedicated_fetch_method_help_text)
+                    .setNeutralButton(enableDisableButtonText) { _, _ ->
+                        sharedPreferences.edit {
+                            putBoolean(
+                                getString(R.string.feed_use_dedicated_fetch_method_key),
+                                !usingDedicatedMethod
+                            )
+                        }
                     }
-                }
-                .setPositiveButton(resources.getString(R.string.ok), null)
-                .show()
+                    .setPositiveButton(resources.getString(R.string.ok), null)
+                    .show(),
+                AlertDialog.BUTTON_POSITIVE
+            )
+            return true
+        } else if (item.itemId == R.id.menu_item_feed_refresh) {
+            // FlipPipe: same reload as pull-to-refresh / the refresh
+            // header, for keypad users who cannot swipe.
+            if (!isRefreshing) {
+                reloadContent()
+            }
             return true
         } else if (item.itemId == R.id.menu_item_feed_toggle_played_items) {
             showStreamVisibilityDialog()
+        } else if (item.itemId == R.id.menu_item_feed_play_all_background ||
+            item.itemId == R.id.menu_item_feed_enqueue_all ||
+            item.itemId == R.id.menu_item_feed_enqueue_next ||
+            item.itemId == R.id.menu_item_feed_shuffle_background
+        ) {
+            // FlipPipe: play the whole feed as a background queue, in
+            // feed order, like Play All on a playlist; or append it
+            // to the current queue instead of replacing it.
+            val items = (0 until groupAdapter.itemCount).mapNotNull { position ->
+                (groupAdapter.getItem(position) as? StreamItem)
+                    ?.streamWithState?.stream?.toStreamInfoItem()
+            }
+            if (items.isNotEmpty()) {
+                if (item.itemId == R.id.menu_item_feed_enqueue_all) {
+                    NavigationHelper.enqueueOnPlayer(
+                        requireContext(),
+                        SinglePlayQueue(items, 0)
+                    )
+                } else if (item.itemId == R.id.menu_item_feed_enqueue_next) {
+                    NavigationHelper.enqueueNextOnPlayer(
+                        requireContext(),
+                        SinglePlayQueue(items, 0)
+                    )
+                } else if (item.itemId == R.id.menu_item_feed_shuffle_background) {
+                    KeyHelper.shufflePlayInBackground(
+                        requireContext(),
+                        SinglePlayQueue(items, 0)
+                    )
+                } else {
+                    NavigationHelper.playOnBackgroundPlayer(
+                        requireContext(),
+                        SinglePlayQueue(items, 0),
+                        false
+                    )
+                }
+            }
+            return true
         }
 
         return super.onOptionsItemSelected(item)
@@ -269,18 +322,21 @@ class FeedFragment : BaseStateFragment<FeedState>() {
             viewModel.getShowFutureItemsFromPreferences()
         )
 
-        AlertDialog.Builder(requireContext())
-            .setTitle(R.string.feed_hide_streams_title)
-            .setMultiChoiceItems(dialogItems, checkedDialogItems) { _, which, isChecked ->
-                checkedDialogItems[which] = isChecked
-            }
-            .setPositiveButton(R.string.ok) { _, _ ->
-                viewModel.setSaveShowPlayedItems(checkedDialogItems[0])
-                viewModel.setSaveShowPartiallyPlayedItems(checkedDialogItems[1])
-                viewModel.setSaveShowFutureItems(checkedDialogItems[2])
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        KeyHelper.focusDialogList(
+            AlertDialog.Builder(requireContext())
+                .setTitle(R.string.feed_hide_streams_title)
+                .setMultiChoiceItems(dialogItems, checkedDialogItems) { _, which, isChecked ->
+                    checkedDialogItems[which] = isChecked
+                }
+                .setPositiveButton(R.string.ok) { _, _ ->
+                    viewModel.setSaveShowPlayedItems(checkedDialogItems[0])
+                    viewModel.setSaveShowPartiallyPlayedItems(checkedDialogItems[1])
+                    viewModel.setSaveShowFutureItems(checkedDialogItems[2])
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show(),
+            0
+        )
     }
 
     override fun onDestroyOptionsMenu() {
@@ -432,6 +488,11 @@ class FeedFragment : BaseStateFragment<FeedState>() {
             oldOldestSubscriptionUpdate?.run {
                 highlightNewItemsAfter(oldOldestSubscriptionUpdate)
             }
+            // FlipPipe: feed opened with D-pad focus nowhere on first
+            // load; start on the first item once items are bound.
+            if (isResumed) {
+                KeyHelper.focusFirstItemIfUnfocused(activity, feedBinding.itemsList)
+            }
         }
 
         listState?.run {
@@ -515,7 +576,7 @@ class FeedFragment : BaseStateFragment<FeedState>() {
         val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(requireContext())
         val isFastFeedModeEnabled = sharedPreferences.getBoolean(
             getString(R.string.feed_use_dedicated_fetch_method_key),
-            false
+            true
         )
 
         val builder = AlertDialog.Builder(requireContext())
@@ -543,8 +604,11 @@ class FeedFragment : BaseStateFragment<FeedState>() {
                 message += "\n" + cause.message
             }
         }
-        builder.setMessage(message)
-            .show()
+        // FlipPipe: focus Cancel, so Center cannot unsubscribe by accident.
+        KeyHelper.focusDialogButton(
+            builder.setMessage(message).show(),
+            android.content.DialogInterface.BUTTON_NEGATIVE
+        )
     }
 
     private fun updateRelativeTimeViews() {

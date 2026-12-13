@@ -54,7 +54,7 @@
     </string-array>
 
     <string name="progressive_load_interval_key">progressive_load_interval</string>
-    <string name="progressive_load_interval_default_value">64</string>
+    <string name="progressive_load_interval_default_value">16</string>
     <string name="progressive_load_interval_exoplayer_default_value">exoplayer_default</string>
     <string-array name="progressive_load_interval_descriptions">
         <item>1 KiB</item>
@@ -66,7 +66,7 @@
     <string-array name="progressive_load_interval_values">
         <item>1</item>
         <item>16</item>
-        <item>@string/progressive_load_interval_default_value</item>
+        <item>64</item>
         <item>256</item>
         <item>@string/progressive_load_interval_exoplayer_default_value</item>
     </string-array>
@@ -90,7 +90,7 @@
     <string name="start_main_player_fullscreen_key">start_main_player_fullscreen_key</string>
 
     <string name="autoplay_key">autoplay_key</string>
-    <string name="autoplay_value">@string/autoplay_wifi_key</string>
+    <string name="autoplay_value">@string/autoplay_always_key</string>
     <string name="autoplay_always_key">autoplay_always_key</string>
     <string name="autoplay_wifi_key">autoplay_wifi_key</string>
     <string name="autoplay_never_key">autoplay_never_key</string>
@@ -121,10 +121,10 @@
     </string-array>
 
     <string name="default_resolution_key">default_resolution</string>
-    <string name="default_resolution_value">720p60</string>
+    <string name="default_resolution_value">360p</string>
     <string name="show_higher_resolutions_key">show_higher_resolutions</string>
     <string name="default_popup_resolution_key">default_popup_resolution</string>
-    <string name="default_popup_resolution_value">480p</string>
+    <string name="default_popup_resolution_value">360p</string>
     <string name="best_resolution_key">best_resolution</string>
 
     <string-array name="high_resolution_list_values">
@@ -313,6 +313,16 @@
         <item>@string/show_channel_tabs_courses</item>
         <item>@string/show_channel_tabs_about</item>
     </string-array>
+    <!-- FlipPipe: fresh installs show the music-first channel tabs only;
+         eleven tabs is a long D-pad walk at 480px wide. -->
+    <string-array name="show_channel_tabs_default_list">
+        <item>@string/show_channel_tabs_videos</item>
+        <item>@string/show_channel_tabs_tracks</item>
+        <item>@string/show_channel_tabs_playlists</item>
+        <item>@string/show_channel_tabs_albums</item>
+        <item>@string/show_channel_tabs_podcasts</item>
+        <item>@string/show_channel_tabs_about</item>
+    </string-array>
     <string-array name="show_channel_tabs_description_list">
         <item>@string/channel_tab_videos</item>
         <item>@string/channel_tab_tracks</item>
@@ -332,6 +342,10 @@
     <string-array name="show_search_suggestions_value_list">
         <item>@string/show_local_search_suggestions_key</item>
         <item>@string/show_remote_search_suggestions_key</item>
+    </string-array>
+    <!-- FlipPipe default: local suggestions only (remote costs data per keystroke) -->
+    <string-array name="show_search_suggestions_default_list">
+        <item>@string/show_local_search_suggestions_key</item>
     </string-array>
     <string-array name="show_search_suggestions_description_list">
         <item>@string/local_search_suggestions</item>
@@ -362,12 +376,14 @@
     <string name="playback_speed_key">playback_speed_key</string>
     <string name="playback_pitch_key">playback_pitch_key</string>
     <string name="playback_skip_silence_key">playback_skip_silence_key</string>
+    <string name="repeat_mode_key">repeat_mode_key</string>
+    <string name="shuffle_mode_key">shuffle_mode_key</string>
 
     <string name="app_language_key">app_language_key</string>
     <string name="app_language_android_13_and_up_key">app_language_android_13_and_up_key</string>
 
     <string name="feed_update_threshold_key">feed_update_threshold_key</string>
-    <string name="feed_update_threshold_default_value">300</string>
+    <string name="feed_update_threshold_default_value">3600</string>
     <string name="feed_show_watched_items_key">feed_show_played_items</string>
     <string name="feed_show_partially_watched_items_key">feed_show_partially_watched_items</string>
     <string name="feed_show_future_items_key">feed_show_future_items</string>
@@ -412,6 +428,12 @@
         <item>@string/fetch_channel_tabs_likes</item>
         <item>@string/fetch_channel_tabs_podcasts</item>
         <item>@string/fetch_channel_tabs_courses</item>
+    </string-array>
+    <!-- FlipPipe: fresh installs fetch only videos + tracks for the feed;
+         every extra tab is another request per subscription. -->
+    <string-array name="feed_fetch_channel_tabs_default_list">
+        <item>@string/fetch_channel_tabs_videos</item>
+        <item>@string/fetch_channel_tabs_tracks</item>
     </string-array>
     <string-array name="feed_fetch_channel_tabs_description_list">
         <item>@string/channel_tab_videos</item>
@@ -486,7 +508,7 @@
 
     <!-- Preferred action on open (open from external app) -->
     <string name="preferred_open_action_key">preferred_open_action_key</string>
-    <string name="preferred_open_action_default">@string/always_ask_open_action_key</string>
+    <string name="preferred_open_action_default">@string/background_player_key</string>
     <string name="preferred_open_action_last_selected_key">preferred_open_action_last_selected</string>
 
     <string name="show_info_key">show_info</string>
@@ -515,8 +537,8 @@
         <item>@string/popup_player_key</item>
         <item>@string/download_key</item>
         <item>@string/add_to_playlist_key</item>
-        <item>@string/always_ask_open_action_key</item>
         <item>@string/enqueue_key</item>
+        <item>@string/always_ask_open_action_key</item>
     </string-array>
 
     <!-- Updates -->
@@ -1402,7 +1424,7 @@
     <!-- Limit mobile data usage  -->
     <string name="limit_mobile_data_usage_key">limit_mobile_data_usage</string>
     <string name="limit_data_usage_none_key">limit_data_usage_none</string>
-    <string name="limit_mobile_data_usage_value">@string/limit_data_usage_none_key</string>
+    <string name="limit_mobile_data_usage_value">360p</string>
     <string-array name="limit_data_usage_values_list">
         <item>@string/limit_data_usage_none_key</item>
         <item>1080p60</item>
@@ -1421,7 +1443,7 @@
     </string-array>
 
     <string name="list_view_mode_key">list_view_mode</string>
-    <string name="list_view_mode_value">@string/list_view_mode_auto_key</string>
+    <string name="list_view_mode_value">@string/list_view_mode_list_key</string>
 
     <!-- TODO: Use these across the app instead of hardcoding it -->
     <string name="list_view_mode_auto_key">auto</string>
@@ -1512,7 +1534,7 @@
     <string name="image_quality_low_key">image_quality_low</string>
     <string name="image_quality_medium_key">image_quality_medium</string>
     <string name="image_quality_high_key">image_quality_high</string>
-    <string name="image_quality_default">@string/image_quality_medium_key</string>
+    <string name="image_quality_default">@string/image_quality_low_key</string>
     <string-array name="image_quality_description">
         <item>@string/image_quality_none</item>
         <item>@string/image_quality_low</item>

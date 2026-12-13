@@ -710,10 +710,12 @@ public final class ListHelper {
         if (isMeteredNetwork(context)) {
             final SharedPreferences preferences =
                     PreferenceManager.getDefaultSharedPreferences(context);
-            final String defValue = context.getString(R.string.limit_data_usage_none_key);
+            final String noLimit = context.getString(R.string.limit_data_usage_none_key);
+            // FlipPipe: metered connections default to a 360p cap (480x800
+            // screen, music-first); a stored "no limit" choice still wins.
             final String value = preferences.getString(
-                    context.getString(R.string.limit_mobile_data_usage_key), defValue);
-            resolutionLimit = defValue.equals(value) ? null : value;
+                    context.getString(R.string.limit_mobile_data_usage_key), "360p");
+            resolutionLimit = noLimit.equals(value) ? null : value;
         }
         return resolutionLimit;
     }

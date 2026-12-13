@@ -24,6 +24,7 @@ import org.schabi.newpipe.extractor.comments.CommentsInfoItem;
 import org.schabi.newpipe.info_list.InfoItemBuilder;
 import org.schabi.newpipe.local.history.HistoryRecordManager;
 import org.schabi.newpipe.util.DeviceUtils;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.external_communication.ShareUtils;
@@ -97,7 +98,11 @@ public class CommentInfoItemHolder extends InfoItemHolder {
             itemRoot.setPadding(commentHorizontalPadding, commentVerticalPadding,
                     commentHorizontalPadding, commentVerticalPadding);
         }
+        // FlipPipe: the avatar was explicitly non-focusable and the author
+        // name had no click action, so a comment author could not be opened
+        // from the D-pad at all (long-press copies the comment instead).
         itemThumbnailView.setOnClickListener(view -> openCommentAuthor(item));
+        itemTitleView.setOnClickListener(view -> openCommentAuthor(item));
 
         // setup the top row, with pinned icon, author name and comment date
         itemPinnedView.setVisibility(item.isPinned() ? View.VISIBLE : View.GONE);
@@ -184,6 +189,8 @@ public class CommentInfoItemHolder extends InfoItemHolder {
 
     private void allowLinkFocus() {
         itemContentView.setMovementMethod(LinkMovementMethod.getInstance());
+        // FlipPipe: visible D-pad focus on linkified comment text.
+        KeyHelper.applyFocusForeground(itemContentView);
     }
 
     private void denyLinkFocus() {

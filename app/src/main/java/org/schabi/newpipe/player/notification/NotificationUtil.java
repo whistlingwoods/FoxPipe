@@ -114,7 +114,7 @@ public final class NotificationUtil {
         // setup notification builder
         final var builder = setupNotificationBuilder(player.getContext(), mediaStyle)
                 .setColorized(player.getPrefs().getBoolean(
-                        player.getContext().getString(R.string.notification_colorize_key), true));
+                        player.getContext().getString(R.string.notification_colorize_key), false));
 
         // set the initial value for the video thumbnail, updatable with updateNotificationThumbnail
         setLargeIcon(builder);
@@ -295,7 +295,7 @@ public final class NotificationUtil {
 
     private void setLargeIcon(final NotificationCompat.Builder builder) {
         final boolean showThumbnail = player.getPrefs().getBoolean(
-                player.getContext().getString(R.string.show_thumbnail_key), true);
+                player.getContext().getString(R.string.show_thumbnail_key), false);
         final Bitmap thumbnail = player.getThumbnail();
         if (thumbnail == null || !showThumbnail) {
             // since the builder is reused, make sure the thumbnail is unset if there is not one

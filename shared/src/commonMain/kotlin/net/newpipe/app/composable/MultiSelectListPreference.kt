@@ -5,6 +5,7 @@
 
 package net.newpipe.app.composable
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,7 +15,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -73,11 +73,15 @@ fun MultiSelectListPreference(
                 LazyColumn {
                     items(items = entries, key = { entry -> entry.value }) { entry ->
                         val checked = entry.value in pendingValues
+                        val entryInteractionSource = remember { MutableInteractionSource() }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .focusHighlight(entryInteractionSource)
                                 .toggleable(
                                     value = checked,
+                                    interactionSource = entryInteractionSource,
+                                    indication = null,
                                     role = Role.Checkbox,
                                     onValueChange = { isChecked ->
                                         pendingValues = when {
@@ -96,7 +100,7 @@ fun MultiSelectListPreference(
                 }
             },
             confirmButton = {
-                TextButton(
+                FocusTextButton(
                     onClick = {
                         onValuesSelected(pendingValues)
                         showDialog = false
@@ -106,7 +110,7 @@ fun MultiSelectListPreference(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDialog = false }) {
+                FocusTextButton(onClick = { showDialog = false }) {
                     Text(text = stringResource(Res.string.cancel))
                 }
             }

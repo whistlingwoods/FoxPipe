@@ -8,11 +8,13 @@ import static java.util.Arrays.asList;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.text.Editable;
 import android.text.Html;
 import android.text.Layout;
@@ -33,6 +35,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
 import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.TextView;
 
@@ -67,15 +70,17 @@ import org.schabi.newpipe.extractor.search.SearchExtractor;
 import org.schabi.newpipe.extractor.search.SearchInfo;
 import org.schabi.newpipe.extractor.services.peertube.linkHandler.PeertubeSearchQueryHandlerFactory;
 import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory;
+import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.fragments.BackPressable;
 import org.schabi.newpipe.fragments.list.BaseListFragment;
 import org.schabi.newpipe.ktx.AnimationType;
 import org.schabi.newpipe.ktx.ExceptionUtils;
 import org.schabi.newpipe.local.history.HistoryRecordManager;
+import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 import org.schabi.newpipe.settings.NewPipeSettings;
 import org.schabi.newpipe.util.Constants;
-import org.schabi.newpipe.util.DeviceUtils;
 import org.schabi.newpipe.util.ExtractorHelper;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.ServiceHelper;
 
@@ -112,6 +117,13 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
      * to fetch/show the suggestions, in milliseconds.
      */
     private static final int SUGGESTIONS_DEBOUNCE = 120; //ms
+
+    // FlipPipe: menu id for playing all search results; the content
+    // filter items below use small sequential ids starting at 0.
+    private static final int MENU_PLAY_RESULTS_BACKGROUND = 1000;
+    private static final int MENU_ENQUEUE_RESULTS = 1001;
+    private static final int MENU_SHUFFLE_RESULTS = 1002;
+    private static final int MENU_ENQUEUE_NEXT_RESULTS = 1003;
     private final PublishSubject<String> suggestionPublisher = PublishSubject.create();
 
     @State
@@ -175,6 +187,15 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     private View searchClear;
 
     private boolean suggestionsPanelVisible = false;
+
+    // FlipPipe multi-tap fallback state (see onSearchKey).
+    private static final String[] MULTI_TAP = {
+        " 0", ".,?!1", "abc2", "def3", "ghi4",
+        "jkl5", "mno6", "pqrs7", "tuv8", "wxyz9"
+    };
+    private int multiTapKey = -1;
+    private int multiTapIndex = 0;
+    private long multiTapTime = 0;
 
     /*////////////////////////////////////////////////////////////////////////*/
 
@@ -449,6 +470,32 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
             supportActionBar.setDisplayHomeAsUpEnabled(true);
         }
 
+        // FlipPipe: play every loaded search result as a background
+        // queue, like Play All on a playlist; results could only be
+        // opened one at a time before.
+        menu.add(0, MENU_PLAY_RESULTS_BACKGROUND, 0,
+                        R.string.search_play_all_background)
+                .setIcon(R.drawable.ic_playlist_play)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        // FlipPipe: or append every loaded result to the current
+        // queue instead of replacing it.
+        menu.add(0, MENU_ENQUEUE_RESULTS, 1,
+                        R.string.search_enqueue_all)
+                .setIcon(R.drawable.ic_playlist_add)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        // FlipPipe: or insert every loaded result right after the
+        // current track.
+        menu.add(0, MENU_ENQUEUE_NEXT_RESULTS, 2,
+                        R.string.search_enqueue_next)
+                .setIcon(R.drawable.ic_playlist_add)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        // FlipPipe: or shuffle-play every loaded result, like 9 on a
+        // play button.
+        menu.add(0, MENU_SHUFFLE_RESULTS, 3,
+                        R.string.search_shuffle_background)
+                .setIcon(R.drawable.ic_shuffle)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+
         int itemId = 0;
         boolean isFirstItem = true;
         final Context c = getContext();
@@ -504,6 +551,31 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
 
     @Override
     public boolean onOptionsItemSelected(@NonNull final MenuItem item) {
+        if (item.getItemId() == MENU_PLAY_RESULTS_BACKGROUND
+                || item.getItemId() == MENU_ENQUEUE_RESULTS
+                || item.getItemId() == MENU_ENQUEUE_NEXT_RESULTS
+                || item.getItemId() == MENU_SHUFFLE_RESULTS) {
+            final List<StreamInfoItem> streams = infoListAdapter.getItemsList().stream()
+                    .filter(StreamInfoItem.class::isInstance)
+                    .map(StreamInfoItem.class::cast)
+                    .collect(Collectors.toList());
+            if (!streams.isEmpty()) {
+                if (item.getItemId() == MENU_ENQUEUE_RESULTS) {
+                    NavigationHelper.enqueueOnPlayer(requireContext(),
+                            new SinglePlayQueue(streams, 0));
+                } else if (item.getItemId() == MENU_ENQUEUE_NEXT_RESULTS) {
+                    NavigationHelper.enqueueNextOnPlayer(requireContext(),
+                            new SinglePlayQueue(streams, 0));
+                } else if (item.getItemId() == MENU_SHUFFLE_RESULTS) {
+                    KeyHelper.shufflePlayInBackground(requireContext(),
+                            new SinglePlayQueue(streams, 0));
+                } else {
+                    NavigationHelper.playOnBackgroundPlayer(requireContext(),
+                            new SinglePlayQueue(streams, 0), false);
+                }
+            }
+            return true;
+        }
         final var filter = Collections.singletonList(menuItemToFilterName.get(item.getItemId()));
         changeContentFilter(item, filter);
         return true;
@@ -579,10 +651,15 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
             if ((showLocalSuggestions || showRemoteSuggestions) && !isErrorPanelVisible()) {
                 showSuggestionsPanel();
             }
-            if (DeviceUtils.isTv(getContext())) {
-                showKeyboardSearch();
-            }
+            // FlipPipe: upstream only summoned the keyboard on TV, where
+            // there is no touch to tap the field with. A flip phone is
+            // the same: Center on the focused field must bring up the
+            // keypad IME, or there is no way back into text entry after
+            // navigating down to the suggestions.
+            showKeyboardSearch();
         });
+
+        searchEditText.setOnKeyListener((v, keyCode, event) -> onSearchKey(keyCode, event));
 
         searchEditText.setOnFocusChangeListener((final View v, final boolean hasFocus) -> {
             if (DEBUG) {
@@ -652,9 +729,10 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                     }
                     if (actionId == EditorInfo.IME_ACTION_PREVIOUS) {
                         hideKeyboardSearch();
-                    } else if (event != null
+                    } else if (actionId == EditorInfo.IME_ACTION_SEARCH
+                            || (event != null
                             && (event.getKeyCode() == KeyEvent.KEYCODE_ENTER
-                            || event.getAction() == EditorInfo.IME_ACTION_SEARCH)) {
+                            || event.getKeyCode() == KeyEvent.KEYCODE_NUMPAD_ENTER))) {
                         searchEditText.setText(getSearchEditString().trim());
                         search(getSearchEditString(), new String[0], "");
                         return true;
@@ -674,6 +752,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         searchClear.setOnClickListener(null);
         searchClear.setOnLongClickListener(null);
         searchEditText.setOnClickListener(null);
+        searchEditText.setOnKeyListener(null);
         searchEditText.setOnFocusChangeListener(null);
         searchEditText.setOnEditorActionListener(null);
 
@@ -701,18 +780,91 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                 AnimationType.LIGHT_SLIDE_AND_ALPHA);
     }
 
+    /**
+     * FlipPipe multi-tap fallback. When a keypad IME (TT9) is active it
+     * consumes digit keys before the app sees them, so this only runs
+     * when no IME claimed the key - exactly the failure Joe hit on the
+     * Schok, where search typed digits only. Repeated presses of a key
+     * cycle its letters (2 = a/b/c/2, 0 = space/0, 1 = punctuation/1);
+     * a pause or a different key commits the character. Search is
+     * case-insensitive, so no caps handling is needed.
+     *
+     * @param keyCode the key code of the pressed key
+     * @param event   the key event
+     * @return true if the key was consumed as multi-tap input
+     */
+    private boolean onSearchKey(final int keyCode, final KeyEvent event) {
+        final int digit;
+        if (keyCode >= KeyEvent.KEYCODE_0 && keyCode <= KeyEvent.KEYCODE_9) {
+            digit = keyCode - KeyEvent.KEYCODE_0;
+        } else if (keyCode >= KeyEvent.KEYCODE_NUMPAD_0
+                && keyCode <= KeyEvent.KEYCODE_NUMPAD_9) {
+            digit = keyCode - KeyEvent.KEYCODE_NUMPAD_0;
+        } else {
+            multiTapKey = -1;
+            return false;
+        }
+        if (event.getAction() != KeyEvent.ACTION_DOWN) {
+            return true;
+        }
+        final Editable text = searchEditText.getText();
+        final int end = text.length();
+        final long now = SystemClock.uptimeMillis();
+        final String cycle = MULTI_TAP[digit];
+        if (digit == multiTapKey && now - multiTapTime < 1000
+                && searchEditText.getSelectionStart() == end && end > 0) {
+            multiTapIndex = (multiTapIndex + 1) % cycle.length();
+            text.replace(end - 1, end, String.valueOf(cycle.charAt(multiTapIndex)));
+        } else {
+            multiTapIndex = 0;
+            text.insert(searchEditText.getSelectionStart(),
+                    String.valueOf(cycle.charAt(0)));
+        }
+        multiTapKey = digit;
+        multiTapTime = now;
+        searchEditText.setSelection(text.length());
+        return true;
+    }
+
     private void showKeyboardSearch() {
         if (DEBUG) {
             Log.d(TAG, "showKeyboardSearch() called");
         }
-        new SoftwareKeyboardControllerCompat(searchEditText).show();
+        // FlipPipe: a flip phone's keypad counts as a hardware keyboard,
+        // so Android suppresses implicit soft-IME show requests and the
+        // T9 IME never activates - digit keys then reach the field raw
+        // and search types numbers only (Joe's Schok report). Post until
+        // the field is attached, focus it, and force the IME show.
+        searchEditText.post(() -> {
+            if (searchEditText == null) {
+                return;
+            }
+            searchEditText.requestFocus();
+            final Context context = getContext();
+            if (context == null) {
+                new SoftwareKeyboardControllerCompat(searchEditText).show();
+                return;
+            }
+            final InputMethodManager imm = (InputMethodManager)
+                    context.getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null) {
+                imm.showSoftInput(searchEditText, InputMethodManager.SHOW_FORCED);
+            }
+        });
     }
 
     private void hideKeyboardSearch() {
         if (DEBUG) {
             Log.d(TAG, "hideKeyboardSearch() called");
         }
-        new SoftwareKeyboardControllerCompat(searchEditText).hide();
+        final Context context = getContext();
+        final InputMethodManager imm = context == null ? null : (InputMethodManager)
+                context.getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null && searchEditText.getWindowToken() != null) {
+            imm.hideSoftInputFromWindow(searchEditText.getWindowToken(), 0);
+        } else {
+            new SoftwareKeyboardControllerCompat(searchEditText).hide();
+        }
         searchEditText.clearFocus();
     }
 
@@ -721,7 +873,8 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
             return;
         }
         final String query = item.query;
-        new AlertDialog.Builder(activity)
+        // FlipPipe: focus Cancel, so Center cannot delete by accident.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(activity)
                 .setTitle(query)
                 .setMessage(R.string.delete_item_search_history)
                 .setCancelable(true)
@@ -737,7 +890,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                                             "Deleting item failed")));
                     disposables.add(onDelete);
                 })
-                .show();
+                .show(), DialogInterface.BUTTON_NEGATIVE);
     }
 
     @Override
@@ -1120,6 +1273,18 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                 searchEditText.setSelection(searchSuggestion.length());
                 showKeyboardSearch();
                 return true;
+            });
+
+            // FlipPipe: no long-press on a flip phone; Menu or * on the
+            // focused suggestion runs the long-press action (put the
+            // suggestion into the search box for editing).
+            searchBinding.correctSuggestion.setOnKeyListener((v, keyCode, event) -> {
+                if (event.getAction() == KeyEvent.ACTION_DOWN
+                        && (keyCode == KeyEvent.KEYCODE_MENU
+                        || keyCode == KeyEvent.KEYCODE_STAR)) {
+                    return v.performLongClick();
+                }
+                return false;
             });
 
             searchBinding.correctSuggestion.setVisibility(View.VISIBLE);

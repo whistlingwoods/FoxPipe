@@ -6,6 +6,7 @@
 package net.newpipe.app.composable
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,7 +23,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,10 +64,15 @@ fun NotificationActionSlot(
             .semantics { isTraversalGroup = true },
         verticalAlignment = Alignment.CenterVertically
     ) {
+        val interactionSource = remember { MutableInteractionSource() }
         ListItem(
             modifier = Modifier
                 .weight(1f)
-                .clickable { showDialog = true },
+                .focusHighlight(interactionSource)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null
+                ) { showDialog = true },
             headlineContent = { Text(text = title) },
             supportingContent = { Text(text = action.title()) },
             leadingContent = {
@@ -111,35 +116,54 @@ private fun NotificationActionDialog(
         text = {
             Column(modifier = Modifier.selectableGroup().verticalScroll(rememberScrollState())) {
                 NotificationAction.entries.forEach { action ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .selectable(
-                                selected = action == selectedAction,
-                                role = Role.RadioButton,
-                                onClick = { onActionSelected(action) }
-                            )
-                            .padding(vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(selected = action == selectedAction, onClick = null)
-                        Text(
-                            text = action.title(),
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(horizontal = 16.dp)
-                        )
-                        action.icon?.let { icon -> Icon(painter = painterResource(icon), contentDescription = null) }
-                    }
+                    NotificationActionRow(
+                        action = action,
+                        selected = action == selectedAction,
+                        onClick = { onActionSelected(action) }
+                    )
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
+            FocusTextButton(onClick = onDismiss) {
                 Text(text = stringResource(Res.string.cancel))
             }
         }
     )
+}
+
+@Composable
+private fun NotificationActionRow(
+    action: NotificationAction,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .focusHighlight(interactionSource)
+            .selectable(
+                selected = selected,
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.RadioButton,
+                onClick = onClick
+            )
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Text(
+            text = action.title(),
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 16.dp)
+        )
+        action.icon?.let { icon ->
+            Icon(painter = painterResource(icon), contentDescription = null)
+        }
+    }
 }
 
 @Composable

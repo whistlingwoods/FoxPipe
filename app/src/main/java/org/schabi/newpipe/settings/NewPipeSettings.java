@@ -124,7 +124,9 @@ public final class NewPipeSettings {
                 context.getString(R.string.show_search_suggestions_key), null);
 
         if (enabledSearchSuggestions == null) {
-            return true; // defaults to true
+            // FlipPipe: local suggestions default on, remote default off
+            // (a network request per keypad keystroke).
+            return key == R.string.show_local_search_suggestions_key;
         } else {
             return enabledSearchSuggestions.contains(context.getString(key));
         }

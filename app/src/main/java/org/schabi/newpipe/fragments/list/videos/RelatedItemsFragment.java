@@ -24,9 +24,14 @@ import org.schabi.newpipe.fragments.list.BaseListInfoFragment;
 import org.schabi.newpipe.info_list.ItemViewMode;
 import org.schabi.newpipe.info_list.dialog.InfoItemDialog;
 import org.schabi.newpipe.ktx.ViewUtils;
+import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
+import org.schabi.newpipe.util.KeyHelper;
+import org.schabi.newpipe.util.NavigationHelper;
 
 import java.io.Serializable;
+import java.util.List;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 import io.reactivex.rxjava3.core.Single;
 
@@ -80,13 +85,64 @@ public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, Related
 
         final SharedPreferences pref = PreferenceManager
                 .getDefaultSharedPreferences(requireContext());
-        final boolean autoplay = pref.getBoolean(getString(R.string.auto_queue_key), false);
+        final boolean autoplay = pref.getBoolean(getString(R.string.auto_queue_key), true);
         headerBinding.autoplaySwitch.setChecked(autoplay);
         headerBinding.autoplaySwitch.setOnCheckedChangeListener((compoundButton, b) ->
                 PreferenceManager.getDefaultSharedPreferences(requireContext()).edit()
                         .putBoolean(getString(R.string.auto_queue_key), b).apply());
 
+        // FlipPipe: play every related stream as a background queue,
+        // like Play All on a playlist; related items could only be
+        // opened one at a time before. Enqueue appends them to the
+        // current queue instead of replacing it, and Shuffle starts
+        // at a random related stream with shuffle mode on, like the
+        // Shuffle item on the other whole-list menus.
+        headerBinding.playRelatedBackground.setOnClickListener(
+                view -> playRelated(RelatedAction.PLAY));
+        headerBinding.enqueueRelated.setOnClickListener(
+                view -> playRelated(RelatedAction.ENQUEUE));
+        headerBinding.enqueueRelatedNext.setOnClickListener(
+                view -> playRelated(RelatedAction.ENQUEUE_NEXT));
+        headerBinding.shuffleRelated.setOnClickListener(
+                view -> playRelated(RelatedAction.SHUFFLE));
+
         return headerBinding::getRoot;
+    }
+
+    private enum RelatedAction {
+        PLAY, ENQUEUE, ENQUEUE_NEXT, SHUFFLE
+    }
+
+    private void playRelated(final RelatedAction action) {
+        if (infoListAdapter == null) {
+            return;
+        }
+        final List<StreamInfoItem> streams = infoListAdapter.getItemsList().stream()
+                .filter(StreamInfoItem.class::isInstance)
+                .map(StreamInfoItem.class::cast)
+                .collect(Collectors.toList());
+        if (streams.isEmpty()) {
+            return;
+        }
+        switch (action) {
+            case ENQUEUE:
+                NavigationHelper.enqueueOnPlayer(requireContext(),
+                        new SinglePlayQueue(streams, 0));
+                break;
+            case ENQUEUE_NEXT:
+                NavigationHelper.enqueueNextOnPlayer(requireContext(),
+                        new SinglePlayQueue(streams, 0));
+                break;
+            case SHUFFLE:
+                KeyHelper.shufflePlayInBackground(requireContext(),
+                        new SinglePlayQueue(streams, 0));
+                break;
+            case PLAY:
+            default:
+                NavigationHelper.playOnBackgroundPlayer(requireContext(),
+                        new SinglePlayQueue(streams, 0), false);
+                break;
+        }
     }
 
     @Override

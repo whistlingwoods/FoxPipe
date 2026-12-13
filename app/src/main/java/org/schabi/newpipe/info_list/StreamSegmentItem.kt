@@ -6,6 +6,7 @@ import com.xwray.groupie.viewbinding.GroupieViewHolder
 import org.schabi.newpipe.R
 import org.schabi.newpipe.databinding.ItemStreamSegmentBinding
 import org.schabi.newpipe.extractor.stream.StreamSegment
+import org.schabi.newpipe.util.KeyHelper
 import org.schabi.newpipe.util.Localization
 import org.schabi.newpipe.util.image.CoilHelper
 
@@ -41,6 +42,8 @@ class StreamSegmentItem(
             onClick.onItemLongClick(this, item.startTimeSeconds)
             true
         }
+        // FlipPipe: Menu/* on a focused segment runs its long-press action.
+        KeyHelper.installLongClickKey(viewBinding.root)
         viewBinding.root.isSelected = isSelected
     }
 

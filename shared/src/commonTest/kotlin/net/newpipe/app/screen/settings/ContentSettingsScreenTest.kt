@@ -79,7 +79,7 @@ class ContentSettingsScreenTest {
                 assertNull(saved)
 
                 onNodeWithText(getString(Res.string.ok)).performClick()
-                assertEquals(ChannelTab.SHOW_KEYS - ChannelTab.VIDEOS.showKey, saved)
+                assertEquals(ChannelTab.DEFAULT_SHOW_KEYS - ChannelTab.VIDEOS.showKey, saved)
             }
         )
     }

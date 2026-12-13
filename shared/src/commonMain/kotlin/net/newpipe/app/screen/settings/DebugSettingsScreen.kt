@@ -31,6 +31,8 @@ import kotlinx.coroutines.launch
 import net.newpipe.app.composable.PreferenceRow
 import net.newpipe.app.composable.SwitchPreference
 import net.newpipe.app.composable.TopAppBar
+import net.newpipe.app.composable.requestInitialFocus
+import net.newpipe.app.navigation.LocalNavigator
 import net.newpipe.app.navigation.Navigator
 import net.newpipe.app.platform.DebugActions
 import net.newpipe.app.preferences.DebugPreferences.DEFAULT_ALLOW_DISPOSED_EXCEPTIONS
@@ -65,7 +67,7 @@ private const val DUMMY_EXCEPTION_TEXT = "Dummy"
 
 @Composable
 fun DebugSettingsScreen(
-    navigator: Navigator = koinInject(),
+    navigator: Navigator = LocalNavigator.current,
     viewModel: DebugSettingsViewModel = koinViewModel(),
     debugActions: DebugActions = koinInject()
 ) {
@@ -152,6 +154,7 @@ fun DebugSettingsScreenContent(
                 onClick = onShowMemoryLeaks
             )
             SwitchPreference(
+                modifier = Modifier.requestInitialFocus(),
                 title = stringResource(Res.string.enable_disposed_exceptions_title),
                 summary = stringResource(Res.string.enable_disposed_exceptions_summary),
                 checked = allowDisposedExceptions,

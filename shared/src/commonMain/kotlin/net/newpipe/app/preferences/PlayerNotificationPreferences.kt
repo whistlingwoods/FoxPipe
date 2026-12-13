@@ -22,8 +22,8 @@ object PlayerNotificationPreferences {
     }
 
     const val DEFAULT_SCALE_TO_SQUARE_IMAGE = false
-    const val DEFAULT_COLORIZE = true
-    const val DEFAULT_SHOW_THUMBNAIL = true
+    const val DEFAULT_COLORIZE = false
+    const val DEFAULT_SHOW_THUMBNAIL = false
     val DEFAULT_SLOT_ACTIONS = listOf(
         NotificationAction.SMART_REWIND_PREVIOUS,
         NotificationAction.PLAY_PAUSE_BUFFERING,

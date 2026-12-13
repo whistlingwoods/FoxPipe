@@ -15,6 +15,7 @@ import org.schabi.newpipe.ktx.ViewUtils;
 import org.schabi.newpipe.local.LocalItemBuilder;
 import org.schabi.newpipe.local.history.HistoryRecordManager;
 import org.schabi.newpipe.util.DependentPreferenceHelper;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.ServiceHelper;
 import org.schabi.newpipe.util.image.CoilHelper;
@@ -51,6 +52,7 @@ public class LocalStatisticStreamItemHolder extends LocalItemHolder {
     @Nullable
     public final TextView itemAdditionalDetails;
     private final AnimatedProgressBar itemProgressView;
+    private StreamStatisticsEntry currentItem;
 
     public LocalStatisticStreamItemHolder(final LocalItemBuilder itemBuilder,
                                           final ViewGroup parent) {
@@ -87,6 +89,7 @@ public class LocalStatisticStreamItemHolder extends LocalItemHolder {
             return;
         }
         final StreamStatisticsEntry item = (StreamStatisticsEntry) localItem;
+        currentItem = item;
 
         itemVideoTitleView.setText(item.getStreamEntity().getTitle());
         itemUploaderView.setText(item.getStreamEntity().getUploader());
@@ -133,6 +136,18 @@ public class LocalStatisticStreamItemHolder extends LocalItemHolder {
             }
             return true;
         });
+    }
+
+    @Override
+    protected boolean onDeleteKey() {
+        return currentItem != null && itemBuilder.getOnItemSelectedListener() != null
+                && itemBuilder.getOnItemSelectedListener().delete(currentItem);
+    }
+
+    @Override
+    protected boolean onSoftKey(final boolean left) {
+        return KeyHelper.enqueueOnSoftKey(itemBuilder.getContext(),
+                currentItem == null ? null : currentItem.toStreamInfoItem(), left);
     }
 
     @Override

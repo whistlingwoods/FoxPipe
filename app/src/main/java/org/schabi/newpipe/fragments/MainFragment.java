@@ -212,6 +212,8 @@ public class MainFragment extends BaseFragment implements TabLayout.OnTabSelecte
                 tabToSet.setContentDescription(tab.getTabName(requireContext()));
             }
         }
+        // FlipPipe: main tabs must show D-pad focus (see ThemeHelper).
+        ThemeHelper.applyTabKeyFocus(binding.mainTabLayout);
     }
 
     private void updateTitleForTab(final int tabPosition) {

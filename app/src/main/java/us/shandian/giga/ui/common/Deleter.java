@@ -11,6 +11,7 @@ import androidx.core.os.HandlerCompat;
 import com.google.android.material.snackbar.Snackbar;
 
 import org.schabi.newpipe.R;
+import org.schabi.newpipe.util.KeyHelper;
 
 import java.util.ArrayList;
 import java.util.Optional;
@@ -104,6 +105,8 @@ public class Deleter {
         snackbar = Snackbar.make(mView, msg, Snackbar.LENGTH_INDEFINITE);
         snackbar.setAction(R.string.undo, s -> forget());
         snackbar.setActionTextColor(Color.YELLOW);
+        // FlipPipe: D-pad focus lands on Undo before it expires.
+        KeyHelper.focusSnackbarAction(snackbar);
         snackbar.show();
 
         HandlerCompat.postDelayed(mHandler, this::commit, COMMIT, TIMEOUT);

@@ -8,6 +8,7 @@
 
     <org.schabi.newpipe.views.NewPipeEditText
         android:id="@+id/toolbar_search_edit_text"
+        android:foreground="?attr/focused_selector"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_gravity="center_vertical"
@@ -20,9 +21,10 @@
         android:hint="@string/search"
         android:textColor="?attr/toolbarSearchColor"
         android:imeOptions="actionSearch|flagNoFullscreen"
-        android:inputType="textFilter|textNoSuggestions"
+        android:inputType="text"
         android:maxLines="1"
         android:nextFocusDown="@+id/suggestions_list"
+        android:nextFocusRight="@+id/toolbar_search_clear"
         android:theme="@style/ToolbarSearchInputTheme"
         tools:ignore="RtlHardcoded" />
 
@@ -33,6 +35,9 @@
         android:layout_gravity="right|center_vertical"
         android:contentDescription="@string/clear"
         android:focusable="true"
+        android:foreground="?attr/focused_selector"
+        android:nextFocusDown="@+id/suggestions_list"
+        android:nextFocusLeft="@+id/toolbar_search_edit_text"
         tools:ignore="RtlHardcoded">
 
         <View

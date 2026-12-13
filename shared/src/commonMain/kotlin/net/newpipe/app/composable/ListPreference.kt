@@ -6,6 +6,7 @@
 package net.newpipe.app.composable
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -18,7 +19,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,10 +67,16 @@ fun ListPreference(
     var showDialog by remember { mutableStateOf(false) }
     val effectiveSummary = summary ?: entries.firstOrNull { it.value == selectedValue }?.title
 
+    val interactionSource = remember { MutableInteractionSource() }
     ListItem(
         modifier = modifier
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
-            .clickable(enabled = enabled) { showDialog = true },
+            .focusHighlight(interactionSource)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled
+            ) { showDialog = true },
         headlineContent = { Text(text = title) },
         supportingContent = effectiveSummary?.let { text -> { Text(text = text) } }
     )
@@ -87,11 +93,15 @@ fun ListPreference(
                 )
                 LazyColumn(state = listState, modifier = Modifier.selectableGroup()) {
                     items(items = entries, key = { entry -> entry.value }) { entry ->
+                        val entryInteractionSource = remember { MutableInteractionSource() }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .focusHighlight(entryInteractionSource)
                                 .selectable(
                                     selected = entry.value == selectedValue,
+                                    interactionSource = entryInteractionSource,
+                                    indication = null,
                                     role = Role.RadioButton,
                                     onClick = {
                                         onValueSelected(entry.value)
@@ -108,7 +118,7 @@ fun ListPreference(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showDialog = false }) {
+                FocusTextButton(onClick = { showDialog = false }) {
                     Text(text = stringResource(Res.string.cancel))
                 }
             }

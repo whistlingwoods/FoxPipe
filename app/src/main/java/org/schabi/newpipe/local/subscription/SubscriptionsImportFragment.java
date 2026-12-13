@@ -37,6 +37,7 @@ import org.schabi.newpipe.local.subscription.workers.SubscriptionImportInput;
 import org.schabi.newpipe.streams.io.NoFileManagerSafeGuard;
 import org.schabi.newpipe.streams.io.StoredFileHelper;
 import org.schabi.newpipe.util.Constants;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.ServiceHelper;
 
 import java.util.Collections;
@@ -150,6 +151,8 @@ public class SubscriptionsImportFragment extends BaseFragment {
     protected void initListeners() {
         super.initListeners();
         inputButton.setOnClickListener(v -> onImportClicked());
+        // FlipPipe: Center on the URL field summons the keypad IME.
+        KeyHelper.installKeyboardOnClick(inputText);
     }
 
     private void onImportClicked() {

@@ -38,6 +38,7 @@
             android:clickable="true"
             android:contentDescription="@string/description_select_enable"
             android:focusable="true"
+            android:foreground="?attr/focused_selector"
             android:padding="5dp"
             android:src="@drawable/ic_select_all"
             app:layout_constraintBottom_toTopOf="@+id/barrier"

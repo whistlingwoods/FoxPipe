@@ -1,5 +1,6 @@
 package org.schabi.newpipe.info_list.holder;
 
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 
@@ -36,6 +37,52 @@ public abstract class InfoItemHolder extends RecyclerView.ViewHolder {
                           final ViewGroup parent) {
         super(LayoutInflater.from(infoItemBuilder.getContext()).inflate(layoutId, parent, false));
         this.itemBuilder = infoItemBuilder;
+        // FlipPipe: flip phones have no long-press, so the Menu key (or *)
+        // on a focused list item runs the same action as long-pressing it
+        // (the stream/channel/playlist context dialog). If the item has no
+        // long-click action, performLongClick() returns false and the key
+        // falls through to the activity as before.
+        itemView.setOnKeyListener((view, keyCode, event) -> {
+            if (event.getAction() != KeyEvent.ACTION_DOWN) {
+                return false;
+            }
+            // FlipPipe: swallow auto-repeats of a held context/soft key
+            // so the dialog/enqueue fires once, and a repeat cannot fall
+            // through to the activity (drawer toggle, popup presets).
+            if (event.getRepeatCount() > 0
+                    && (keyCode == KeyEvent.KEYCODE_MENU
+                    || keyCode == KeyEvent.KEYCODE_STAR
+                    || keyCode == KeyEvent.KEYCODE_SOFT_LEFT
+                    || keyCode == KeyEvent.KEYCODE_SOFT_RIGHT)) {
+                return true;
+            }
+            if (keyCode == KeyEvent.KEYCODE_MENU
+                    || keyCode == KeyEvent.KEYCODE_STAR) {
+                return view.performLongClick();
+            }
+            // FlipPipe: the soft keys are the flip phone's context keys;
+            // holders may claim them (stream items enqueue). Unclaimed
+            // soft keys fall through to the activity (popup presets).
+            if (keyCode == KeyEvent.KEYCODE_SOFT_LEFT) {
+                return onSoftKey(true);
+            }
+            if (keyCode == KeyEvent.KEYCODE_SOFT_RIGHT) {
+                return onSoftKey(false);
+            }
+            return false;
+        });
+    }
+
+    /**
+     * FlipPipe soft-key hook for a focused list item.
+     *
+     * @param left {@code true} for the left soft key, {@code false} for
+     *             the right soft key
+     * @return {@code true} if the key was handled; {@code false} lets it
+     *         fall through to the activity
+     */
+    protected boolean onSoftKey(final boolean left) {
+        return false;
     }
 
     public abstract void updateFromItem(InfoItem infoItem,

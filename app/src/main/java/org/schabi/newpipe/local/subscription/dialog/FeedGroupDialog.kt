@@ -39,7 +39,6 @@ import org.schabi.newpipe.local.subscription.dialog.FeedGroupDialogViewModel.Dia
 import org.schabi.newpipe.local.subscription.item.ImportSubscriptionsHintPlaceholderItem
 import org.schabi.newpipe.local.subscription.item.PickerIconItem
 import org.schabi.newpipe.local.subscription.item.PickerSubscriptionItem
-import org.schabi.newpipe.util.DeviceUtils
 import org.schabi.newpipe.util.ThemeHelper
 
 class FeedGroupDialog : DialogFragment(), BackPressable {
@@ -275,10 +274,10 @@ class FeedGroupDialog : DialogFragment(), BackPressable {
             showKeyboardSearch()
         }
 
+        // FlipPipe: Center on the focused field summons the keypad IME
+        // (upstream gated this to TV; a D-pad phone needs it too).
         searchLayoutBinding.toolbarSearchEditText.setOnClickListener {
-            if (DeviceUtils.isTv(context)) {
-                showKeyboardSearch()
-            }
+            showKeyboardSearch()
         }
 
         searchLayoutBinding.toolbarSearchEditText.doOnTextChanged { _, _, _, _ ->
@@ -498,7 +497,7 @@ class FeedGroupDialog : DialogFragment(), BackPressable {
         if (searchLayoutBinding.toolbarSearchEditText.requestFocus()) {
             inputMethodManager.showSoftInput(
                 searchLayoutBinding.toolbarSearchEditText,
-                InputMethodManager.SHOW_IMPLICIT
+                InputMethodManager.SHOW_FORCED // FlipPipe: implicit show is suppressed on keypad phones
             )
         }
     }
@@ -515,7 +514,7 @@ class FeedGroupDialog : DialogFragment(), BackPressable {
         if (feedGroupCreateBinding.groupNameInput.requestFocus()) {
             inputMethodManager.showSoftInput(
                 feedGroupCreateBinding.groupNameInput,
-                InputMethodManager.SHOW_IMPLICIT
+                InputMethodManager.SHOW_FORCED // FlipPipe: implicit show is suppressed on keypad phones
             )
         }
     }

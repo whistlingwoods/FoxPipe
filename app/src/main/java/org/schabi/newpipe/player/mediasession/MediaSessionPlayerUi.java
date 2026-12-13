@@ -167,7 +167,7 @@ public class MediaSessionPlayerUi extends PlayerUi
 
         // set album art, unless the user asked not to, or there is no thumbnail available
         final boolean showThumbnail = player.getPrefs().getBoolean(
-                context.getString(R.string.show_thumbnail_key), true);
+                context.getString(R.string.show_thumbnail_key), false);
         Optional.ofNullable(player.getThumbnail())
                 .filter(bitmap -> showThumbnail)
                 .ifPresent(bitmap -> {

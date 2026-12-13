@@ -6,6 +6,7 @@
     android:layout_height="wrap_content"
     android:background="?attr/selectableItemBackground"
     android:focusable="true"
+    android:foreground="?attr/focused_selector"
     android:minWidth="24dp"
     android:minHeight="24dp"
     android:padding="8dp"

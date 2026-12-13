@@ -17,6 +17,7 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
@@ -33,6 +34,7 @@ import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.util.Log;
 import android.util.TypedValue;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
@@ -104,11 +106,13 @@ import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.PlayQueueItem;
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 import org.schabi.newpipe.player.ui.MainPlayerUi;
+import org.schabi.newpipe.player.ui.PopupPlayerUi;
 import org.schabi.newpipe.player.ui.VideoPlayerUi;
 import org.schabi.newpipe.util.Constants;
 import org.schabi.newpipe.util.DeviceUtils;
 import org.schabi.newpipe.util.ExtractorHelper;
 import org.schabi.newpipe.util.InfoCache;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.ListHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
@@ -178,13 +182,13 @@ public final class VideoDetailFragment
     private final SharedPreferences.OnSharedPreferenceChangeListener preferenceChangeListener =
             (sharedPreferences, key) -> {
                 if (getString(R.string.show_comments_key).equals(key)) {
-                    showComments = sharedPreferences.getBoolean(key, true);
+                    showComments = sharedPreferences.getBoolean(key, false);
                     tabSettingsChanged = true;
                 } else if (getString(R.string.show_next_video_key).equals(key)) {
-                    showRelatedItems = sharedPreferences.getBoolean(key, true);
+                    showRelatedItems = sharedPreferences.getBoolean(key, false);
                     tabSettingsChanged = true;
                 } else if (getString(R.string.show_description_key).equals(key)) {
-                    showDescription = sharedPreferences.getBoolean(key, true);
+                    showDescription = sharedPreferences.getBoolean(key, false);
                     tabSettingsChanged = true;
                 }
             };
@@ -318,11 +322,11 @@ public final class VideoDetailFragment
         super.onCreate(savedInstanceState);
 
         final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
-        showComments = prefs.getBoolean(getString(R.string.show_comments_key), true);
-        showRelatedItems = prefs.getBoolean(getString(R.string.show_next_video_key), true);
-        showDescription = prefs.getBoolean(getString(R.string.show_description_key), true);
+        showComments = prefs.getBoolean(getString(R.string.show_comments_key), false);
+        showRelatedItems = prefs.getBoolean(getString(R.string.show_next_video_key), false);
+        showDescription = prefs.getBoolean(getString(R.string.show_description_key), false);
         selectedTabTag = prefs.getString(
-                getString(R.string.stream_info_selected_tab_key), COMMENTS_TAB_TAG);
+                getString(R.string.stream_info_selected_tab_key), EMPTY_TAB_TAG);
         prefs.registerOnSharedPreferenceChangeListener(preferenceChangeListener);
 
         setupBroadcastReceiver();
@@ -576,6 +580,17 @@ public final class VideoDetailFragment
                 openChannel(info.getUploaderUrl(), info.getUploaderName()));
         binding.overlayThumbnail.setOnLongClickListener(overlayListener);
         binding.overlayMetadataLayout.setOnLongClickListener(overlayListener);
+
+        // FlipPipe: Menu/* on a focused detail view runs its long-press action
+        // (copy title, open parent channel, append to queue, open downloads).
+        KeyHelper.installLongClickKey(
+                binding.detailTitleRootLayout,
+                binding.detailUploaderRootLayout,
+                binding.detailControlsBackground,
+                binding.detailControlsPopup,
+                binding.detailControlsDownload,
+                binding.overlayThumbnail,
+                binding.overlayMetadataLayout);
     }
 
     private View.OnLongClickListener makeOnLongClickListener(final Consumer<StreamInfo> consumer) {
@@ -696,9 +711,113 @@ public final class VideoDetailFragment
 
     @Override
     public boolean onKeyDown(final int keyCode) {
-        return isPlayerAvailable()
-                && player.UIs().get(VideoPlayerUi.class)
-                .map(playerUi -> playerUi.onKeyDown(keyCode)).orElse(false);
+        if (!isPlayerAvailable()) {
+            return false;
+        }
+        // FlipPipe: * expands the collapsed/hidden player sheet and Del
+        // hides the collapsed sheet, the key equivalents of tapping the
+        // mini-player overlay and its close button. Focused views claim
+        // * / Del first (context action, text entry, history deletion),
+        // so this only fires while browsing. The popup player keeps its
+        // own * / Del handling (expand to main / close popup).
+        if ((keyCode == KeyEvent.KEYCODE_STAR || keyCode == KeyEvent.KEYCODE_DEL)
+                && bottomSheetBehavior != null
+                && !player.UIs().get(VideoPlayerUi.class)
+                        .filter(ui -> ui instanceof PopupPlayerUi).isPresent()) {
+            final int sheetState = bottomSheetBehavior.getState();
+            if (keyCode == KeyEvent.KEYCODE_STAR
+                    && (sheetState == BottomSheetBehavior.STATE_COLLAPSED
+                            || sheetState == BottomSheetBehavior.STATE_HIDDEN)) {
+                bottomSheetBehavior.setState(BottomSheetBehavior.STATE_EXPANDED);
+                return true;
+            }
+            if (keyCode == KeyEvent.KEYCODE_DEL
+                    && sheetState == BottomSheetBehavior.STATE_COLLAPSED) {
+                bottomSheetBehavior.setState(BottomSheetBehavior.STATE_HIDDEN);
+                return true;
+            }
+        }
+        // FlipPipe: with the sheet expanded, the soft keys act on the
+        // current stream - left adds it to a playlist, right opens the
+        // download dialog - the same actions as the detail control row,
+        // without a D-pad walk to reach them. While browsing they stay
+        // with the focused item (enqueue) and the popup player keeps
+        // its own soft-key presets, so both are excluded here.
+        if ((keyCode == KeyEvent.KEYCODE_SOFT_LEFT
+                || keyCode == KeyEvent.KEYCODE_SOFT_RIGHT)
+                && binding != null
+                && bottomSheetBehavior != null
+                && bottomSheetBehavior.getState()
+                        == BottomSheetBehavior.STATE_EXPANDED
+                && !player.UIs().get(VideoPlayerUi.class)
+                        .filter(ui -> ui instanceof PopupPlayerUi).isPresent()) {
+            final View control = keyCode == KeyEvent.KEYCODE_SOFT_LEFT
+                    ? binding.detailControlsPlaylistAppend
+                    : binding.detailControlsDownload;
+            if (control.getVisibility() == View.VISIBLE) {
+                return control.performClick();
+            }
+            return false;
+        }
+        return player.UIs().get(VideoPlayerUi.class)
+                .map(playerUi -> playerUi.onKeyDown(keyCode))
+                // FlipPipe: the background (audio) player has no
+                // VideoPlayerUi, so transport keys would otherwise do
+                // nothing in FlipPipe's primary music mode. Drive the
+                // player directly with the same key map.
+                .orElseGet(() -> onTransportKeyDown(keyCode));
+    }
+
+    private boolean onTransportKeyDown(final int keyCode) {
+        switch (keyCode) {
+            case KeyEvent.KEYCODE_5:
+            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
+            // FlipPipe: green Call toggles, red End pauses (see
+            // VideoPlayerUi); no player, no interception.
+            case KeyEvent.KEYCODE_CALL:
+                player.playPause();
+                return true;
+            case KeyEvent.KEYCODE_MEDIA_PLAY:
+                player.play();
+                return true;
+            case KeyEvent.KEYCODE_MEDIA_PAUSE:
+            case KeyEvent.KEYCODE_ENDCALL:
+                player.pause();
+                return true;
+            case KeyEvent.KEYCODE_4:
+            case KeyEvent.KEYCODE_MEDIA_REWIND:
+                player.fastRewind();
+                return true;
+            case KeyEvent.KEYCODE_6:
+            case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
+                player.fastForward();
+                return true;
+            case KeyEvent.KEYCODE_1:
+            case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
+                player.playPrevious();
+                return true;
+            case KeyEvent.KEYCODE_3:
+            case KeyEvent.KEYCODE_MEDIA_NEXT:
+                player.playNext();
+                return true;
+            case KeyEvent.KEYCODE_7:
+                player.cycleNextRepeatMode();
+                return true;
+            case KeyEvent.KEYCODE_9:
+                player.toggleShuffleModeEnabled();
+                return true;
+            case KeyEvent.KEYCODE_2:
+                player.stepPlaybackSpeed(false);
+                return true;
+            case KeyEvent.KEYCODE_8:
+                player.stepPlaybackSpeed(true);
+                return true;
+            case KeyEvent.KEYCODE_0:
+                player.cycleSleepTimer();
+                return true;
+            default:
+                return false;
+        }
     }
 
     @Override
@@ -949,6 +1068,8 @@ public final class VideoDetailFragment
                 tab.setContentDescription(tabContentDescriptions.get(i));
             }
         }
+        // FlipPipe: video-detail tabs must show D-pad focus.
+        ThemeHelper.applyTabKeyFocus(binding.tabLayout);
     }
 
     private void updateTabs(@NonNull final StreamInfo info) {
@@ -1479,7 +1600,7 @@ public final class VideoDetailFragment
         // Note for tablet: trying to avoid orientation changes since it's not easy
         // to physically rotate the tablet every time
         if (activity != null && !DeviceUtils.isTablet(activity)) {
-            activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+            PlayerHelper.restoreLockedOrientation(activity);
         }
     }
 
@@ -2079,13 +2200,8 @@ public final class VideoDetailFragment
             // Apply system brightness when the player is not in fullscreen
             restoreDefaultBrightness();
         } else {
-            // Do not restore if user has disabled brightness gesture
-            if (!PlayerHelper.getActionForRightGestureSide(activity)
-                    .equals(getString(R.string.brightness_control_key))
-                    && !PlayerHelper.getActionForLeftGestureSide(activity)
-                    .equals(getString(R.string.brightness_control_key))) {
-                return;
-            }
+            // FlipPipe: restore even when the brightness gesture is
+            // disabled on both sides, because # adjusts it by key.
             // Restore already saved brightness level
             final float brightnessLevel = PlayerHelper.getScreenBrightness(activity);
             if (brightnessLevel == lp.screenBrightness) {
@@ -2170,14 +2286,16 @@ public final class VideoDetailFragment
     }
 
     private void showClearingQueueConfirmation(final Runnable onAllow) {
-        new AlertDialog.Builder(activity)
+        // FlipPipe: focus Cancel, so Center cannot clear the queue
+        // by accident.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(activity)
                 .setTitle(R.string.clear_queue_confirmation_description)
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.ok, (dialog, which) -> {
                     onAllow.run();
                     dialog.dismiss();
                 })
-                .show();
+                .show(), DialogInterface.BUTTON_NEGATIVE);
     }
 
     private void showExternalVideoPlaybackDialog() {
@@ -2199,6 +2317,7 @@ public final class VideoDetailFragment
                         false
                 );
 
+        int focusPosition = 0;
         if (videoStreamsForExternalPlayers.isEmpty()) {
             builder.setMessage(R.string.no_video_streams_available_for_external_players);
             builder.setPositiveButton(R.string.ok, null);
@@ -2209,6 +2328,7 @@ public final class VideoDetailFragment
             final CharSequence[] resolutions = videoStreamsForExternalPlayers.stream()
                     .map(VideoStream::getResolution).toArray(CharSequence[]::new);
 
+            focusPosition = selectedVideoStreamIndexForExternalPlayers;
             builder.setSingleChoiceItems(resolutions, selectedVideoStreamIndexForExternalPlayers,
                     null);
             builder.setNegativeButton(R.string.cancel, null);
@@ -2224,7 +2344,8 @@ public final class VideoDetailFragment
                         videoStreamsForExternalPlayers.get(index));
             });
         }
-        builder.show();
+        // FlipPipe: land D-pad focus on the preselected quality.
+        KeyHelper.focusDialogList(builder.show(), focusPosition);
     }
 
     private void showExternalAudioPlaybackDialog() {
@@ -2249,7 +2370,7 @@ public final class VideoDetailFragment
                     .map(audioStream -> Localization.audioTrackName(activity, audioStream))
                     .toArray(CharSequence[]::new);
 
-            new AlertDialog.Builder(activity)
+            KeyHelper.focusDialogList(new AlertDialog.Builder(activity)
                     .setTitle(R.string.select_audio_track_external_players)
                     .setNeutralButton(R.string.open_in_browser, (dialog, i) ->
                             ShareUtils.openUrlInBrowser(requireActivity(), url))
@@ -2260,7 +2381,7 @@ public final class VideoDetailFragment
                                 .getCheckedItemPosition();
                         startOnExternalPlayer(activity, currentInfo, audioTracks.get(index));
                     })
-                    .show();
+                    .show(), selectedAudioStream);
         }
     }
 
@@ -2285,34 +2406,56 @@ public final class VideoDetailFragment
 
     /**
      * That's for Android TV support. Move focus from main fragment to the player or back
-     * based on what is currently selected
+     * based on what is currently selected.
      *
-     * @param toMain if true than the main fragment will be focused or the player otherwise
+     * FlipPipe: collapsed and hidden are different focus worlds. Hidden
+     * blocks the whole player sheet. Collapsed (mini player) must keep
+     * the overlay controls D-pad reachable -- they are the only way to
+     * expand the sheet, open the queue or close the player by key --
+     * while blocking the off-screen detail content behind them.
+     * Expanded blocks the invisible overlay (alpha 0, but its buttons
+     * stayed focusable) so focus cannot land on controls nobody can see.
+     *
+     * @param sheetState the new bottom-sheet state
      */
-    private void moveFocusToMainFragment(final boolean toMain) {
+    private void moveFocusToMainFragment(final int sheetState) {
         setupBrightness();
         final ViewGroup mainFragment = requireActivity().findViewById(R.id.fragment_holder);
         // Hamburger button steels a focus even under bottomSheet
         final Toolbar toolbar = requireActivity().findViewById(R.id.toolbar);
         final int afterDescendants = ViewGroup.FOCUS_AFTER_DESCENDANTS;
         final int blockDescendants = ViewGroup.FOCUS_BLOCK_DESCENDANTS;
-        if (toMain) {
-            mainFragment.setDescendantFocusability(afterDescendants);
-            toolbar.setDescendantFocusability(afterDescendants);
-            ((ViewGroup) requireView()).setDescendantFocusability(blockDescendants);
-            // Only focus the mainFragment if the mainFragment (e.g. search-results)
-            // or the toolbar (e.g. Textfield for search) don't have focus.
-            // This was done to fix problems with the keyboard input, see also #7490
-            if (!mainFragment.hasFocus() && !toolbar.hasFocus()) {
-                mainFragment.requestFocus();
-            }
-        } else {
+        if (sheetState == BottomSheetBehavior.STATE_EXPANDED) {
             mainFragment.setDescendantFocusability(blockDescendants);
             toolbar.setDescendantFocusability(blockDescendants);
             ((ViewGroup) requireView()).setDescendantFocusability(afterDescendants);
+            // detail_main_content has different view types across layout
+            // variants, so the binding field is a plain View.
+            ((ViewGroup) binding.detailMainContent)
+                    .setDescendantFocusability(afterDescendants);
+            binding.overlayLayout.setDescendantFocusability(blockDescendants);
             // Only focus the player if it not already has focus
-            if (!binding.getRoot().hasFocus()) {
+            if (!binding.detailMainContent.hasFocus()) {
                 binding.detailThumbnailRootLayout.requestFocus();
+            }
+        } else {
+            mainFragment.setDescendantFocusability(afterDescendants);
+            toolbar.setDescendantFocusability(afterDescendants);
+            if (sheetState == BottomSheetBehavior.STATE_COLLAPSED) {
+                ((ViewGroup) requireView()).setDescendantFocusability(afterDescendants);
+                ((ViewGroup) binding.detailMainContent)
+                        .setDescendantFocusability(blockDescendants);
+                binding.overlayLayout.setDescendantFocusability(afterDescendants);
+            } else {
+                ((ViewGroup) requireView()).setDescendantFocusability(blockDescendants);
+            }
+            // Only focus the mainFragment if the mainFragment (e.g. search-results)
+            // or the toolbar (e.g. Textfield for search) don't have focus,
+            // and focus is not sitting on the mini-player controls.
+            // This was done to fix problems with the keyboard input, see also #7490
+            if (!mainFragment.hasFocus() && !toolbar.hasFocus()
+                    && !binding.overlayLayout.hasFocus()) {
+                mainFragment.requestFocus();
             }
         }
     }
@@ -2370,14 +2513,15 @@ public final class VideoDetailFragment
 
                 switch (newState) {
                     case BottomSheetBehavior.STATE_HIDDEN:
-                        moveFocusToMainFragment(true);
+                        moveFocusToMainFragment(BottomSheetBehavior.STATE_HIDDEN);
                         manageSpaceAtTheBottom(true);
 
                         bottomSheetBehavior.setPeekHeight(0);
+                        restoreDefaultOrientation();
                         cleanUp();
                         break;
                     case BottomSheetBehavior.STATE_EXPANDED:
-                        moveFocusToMainFragment(false);
+                        moveFocusToMainFragment(BottomSheetBehavior.STATE_EXPANDED);
                         manageSpaceAtTheBottom(false);
 
                         bottomSheetBehavior.setPeekHeight(peekHeight);
@@ -2397,7 +2541,7 @@ public final class VideoDetailFragment
                         setOverlayLook(binding.appBarLayout, behavior, 1);
                         break;
                     case BottomSheetBehavior.STATE_COLLAPSED:
-                        moveFocusToMainFragment(true);
+                        moveFocusToMainFragment(BottomSheetBehavior.STATE_COLLAPSED);
                         manageSpaceAtTheBottom(false);
 
                         bottomSheetBehavior.setPeekHeight(peekHeight);
@@ -2435,6 +2579,9 @@ public final class VideoDetailFragment
         };
 
         bottomSheetBehavior.addBottomSheetCallback(bottomSheetCallback);
+        // FlipPipe: apply the focus world for the restored state too;
+        // setState above does not fire the callback when unchanged.
+        moveFocusToMainFragment(bottomSheetState);
 
         // User opened a new page and the player will hide itself
         activity.getSupportFragmentManager().addOnBackStackChangedListener(() -> {
@@ -2488,14 +2635,21 @@ public final class VideoDetailFragment
     }
 
     private void setOverlayElementsClickable(final boolean enable) {
+        // FlipPipe: focusable follows clickable, so the invisible
+        // overlay cannot take D-pad focus while the sheet is expanded.
         binding.overlayThumbnail.setClickable(enable);
         binding.overlayThumbnail.setLongClickable(enable);
+        binding.overlayThumbnail.setFocusable(enable);
         binding.overlayMetadataLayout.setClickable(enable);
         binding.overlayMetadataLayout.setLongClickable(enable);
+        binding.overlayMetadataLayout.setFocusable(enable);
         binding.overlayButtonsLayout.setClickable(enable);
         binding.overlayPlayQueueButton.setClickable(enable);
+        binding.overlayPlayQueueButton.setFocusable(enable);
         binding.overlayPlayPauseButton.setClickable(enable);
+        binding.overlayPlayPauseButton.setFocusable(enable);
         binding.overlayCloseButton.setClickable(enable);
+        binding.overlayCloseButton.setFocusable(enable);
     }
 
     // helpers to check the state of player and playerService

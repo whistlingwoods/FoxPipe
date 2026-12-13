@@ -13,6 +13,7 @@
         android:clickable="true"
         android:ellipsize="end"
         android:focusable="true"
+        android:foreground="?attr/focused_selector"
         android:maxLines="2"
         android:paddingHorizontal="@dimen/video_item_search_padding"
         android:paddingTop="@dimen/video_item_search_padding"

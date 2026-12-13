@@ -8,6 +8,7 @@
     android:background="?attr/selectableItemBackground"
     android:clickable="true"
     android:focusable="true"
+    android:foreground="?attr/focused_selector"
     android:padding="@dimen/comments_vertical_padding">
 
     <com.google.android.material.imageview.ShapeableImageView
@@ -17,7 +18,9 @@
         android:layout_alignParentStart="true"
         android:layout_alignParentTop="true"
         android:layout_marginEnd="@dimen/comment_item_avatar_right_margin"
-        android:focusable="false"
+        android:clickable="true"
+        android:focusable="true"
+        android:foreground="?attr/focused_selector"
         android:src="@drawable/placeholder_person"
         app:shapeAppearance="@style/CircularImageView"
         tools:ignore="RtlHardcoded" />
@@ -38,7 +41,10 @@
         android:layout_height="wrap_content"
         android:layout_alignParentTop="true"
         android:layout_toEndOf="@+id/detail_pinned_view"
+        android:clickable="true"
         android:ellipsize="end"
+        android:focusable="true"
+        android:foreground="?attr/focused_selector"
         android:lines="1"
         android:textAppearance="?android:attr/textAppearanceSmall"
         android:textSize="@dimen/comment_item_title_text_size"
@@ -98,6 +104,7 @@
         android:layout_below="@id/itemCommentContentView"
         android:layout_alignParentEnd="true"
         android:layout_marginStart="@dimen/video_item_detail_heart_margin"
+        android:foreground="?attr/focused_selector"
         android:minHeight="0dp"
         tools:text="543 replies" />
 

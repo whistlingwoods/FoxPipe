@@ -9,6 +9,7 @@ import org.schabi.newpipe.extractor.InfoItem;
 import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem;
 import org.schabi.newpipe.info_list.InfoItemBuilder;
 import org.schabi.newpipe.local.history.HistoryRecordManager;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.image.CoilHelper;
 
@@ -17,6 +18,7 @@ public class PlaylistMiniInfoItemHolder extends InfoItemHolder {
     private final TextView itemStreamCountView;
     public final TextView itemTitleView;
     public final TextView itemUploaderView;
+    private PlaylistInfoItem currentItem;
 
     public PlaylistMiniInfoItemHolder(final InfoItemBuilder infoItemBuilder, final int layoutId,
                                       final ViewGroup parent) {
@@ -40,6 +42,7 @@ public class PlaylistMiniInfoItemHolder extends InfoItemHolder {
             return;
         }
         final PlaylistInfoItem item = (PlaylistInfoItem) infoItem;
+        currentItem = item;
 
         itemTitleView.setText(item.getName());
         itemStreamCountView.setText(Localization
@@ -61,5 +64,10 @@ public class PlaylistMiniInfoItemHolder extends InfoItemHolder {
             }
             return true;
         });
+    }
+
+    @Override
+    protected boolean onSoftKey(final boolean left) {
+        return KeyHelper.enqueuePlaylistOnSoftKey(itemBuilder.getContext(), currentItem, left);
     }
 }

@@ -23,6 +23,7 @@ import org.schabi.newpipe.databinding.PignateFooterBinding;
 import org.schabi.newpipe.fragments.BaseStateFragment;
 import org.schabi.newpipe.fragments.list.ListViewContract;
 import org.schabi.newpipe.info_list.ItemViewMode;
+import org.schabi.newpipe.util.KeyHelper;
 
 import static org.schabi.newpipe.ktx.ViewUtils.animate;
 import static org.schabi.newpipe.ktx.ViewUtils.animateHideRecyclerViewAllowingScrolling;
@@ -224,6 +225,19 @@ public abstract class BaseLocalListFragment<I, N> extends BaseStateFragment<I>
                 itemListAdapter.showFooter(show);
             }
         });
+    }
+
+    @Override
+    public void handleResult(@NonNull final I result) {
+        super.handleResult(result);
+
+        // FlipPipe: bookmarks, local playlists and history opened
+        // with D-pad focus nowhere on first load; start on the first
+        // item instead. Posted inside the helper, so subclasses that
+        // add items after calling super have finished first.
+        if (isResumed()) {
+            KeyHelper.focusFirstItemIfUnfocused(activity, itemsList);
+        }
     }
 
     @Override

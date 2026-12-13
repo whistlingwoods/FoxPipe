@@ -5,6 +5,7 @@
 
 package net.newpipe.app.composable.about
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -13,11 +14,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewWrapper
+import net.newpipe.app.composable.focusHighlight
 import net.newpipe.app.model.Link
 import net.newpipe.app.preview.LinkPreviewProvider
 import net.newpipe.app.preview.ThemePreviewProvider
@@ -44,11 +47,14 @@ fun LinkListItem(modifier: Modifier = Modifier, link: Link, onAction: () -> Unit
             style = MaterialTheme.typography.bodyMedium
         )
 
+        val interactionSource = remember { MutableInteractionSource() }
         TextButton(
             modifier = Modifier
                 .fillMaxWidth()
-                .wrapContentWidth(Alignment.End),
-            onClick = onAction
+                .wrapContentWidth(Alignment.End)
+                .focusHighlight(interactionSource),
+            onClick = onAction,
+            interactionSource = interactionSource
         ) {
             Text(text = link.action)
         }

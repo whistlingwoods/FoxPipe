@@ -9,7 +9,8 @@
     android:layout_marginBottom="@dimen/margin_small"
     android:background="?attr/selectableItemBackground"
     android:clickable="true"
-    android:focusable="true">
+    android:focusable="true"
+    android:foreground="?attr/focused_selector">
 
     <ImageView
         android:id="@+id/itemThumbnailView"

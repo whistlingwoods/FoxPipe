@@ -1,10 +1,12 @@
 package org.schabi.newpipe.util;
 
 import android.content.Context;
+import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
 import android.util.TypedValue;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -21,6 +23,7 @@ import com.nononsenseapps.filepicker.AbstractFilePickerFragment;
 import com.nononsenseapps.filepicker.FilePickerFragment;
 
 import org.schabi.newpipe.R;
+import org.schabi.newpipe.views.FocusOverlayView;
 
 import java.io.File;
 
@@ -42,6 +45,21 @@ public class FilePickerActivityHelper extends com.nononsenseapps.filepicker.File
             this.setTheme(R.style.FilePickerThemeDark);
         }
         super.onCreate(savedInstanceState);
+        // FlipPipe: volume keys always drive the music stream here.
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);
+
+        // FlipPipe: visible D-pad focus beyond the row foregrounds;
+        // the picker activity never got the focus overlay
+        FocusOverlayView.setupFocusObserver(this);
+    }
+
+    @Override
+    public boolean onKeyDown(final int keyCode, final KeyEvent event) {
+        // FlipPipe: keypad transport keeps controlling playback here.
+        if (KeyHelper.dispatchTransportKey(this, keyCode, event)) {
+            return true;
+        }
+        return super.onKeyDown(keyCode, event);
     }
 
     @Override
@@ -86,6 +104,12 @@ public class FilePickerActivityHelper extends com.nononsenseapps.filepicker.File
         public RecyclerView.ViewHolder onCreateViewHolder(@NonNull final ViewGroup parent,
                                                           final int viewType) {
             final RecyclerView.ViewHolder viewHolder = super.onCreateViewHolder(parent, viewType);
+
+            // FlipPipe: file rows must be D-pad reachable with visible
+            // focus - import/export/backup all go through this picker,
+            // and the library row carries no focus highlight of its own.
+            viewHolder.itemView.setFocusable(true);
+            KeyHelper.applyFocusForeground(viewHolder.itemView);
 
             final View view = viewHolder.itemView.findViewById(android.R.id.text1);
             if (view instanceof TextView) {

@@ -22,6 +22,7 @@
 
             <ImageButton
                 android:id="@+id/icon_preview"
+                android:foreground="?attr/focused_selector"
                 android:layout_width="64dp"
                 android:layout_height="64dp"
                 android:layout_gravity="center"
@@ -47,6 +48,7 @@
 
                 <org.schabi.newpipe.views.NewPipeEditText
                     android:id="@+id/group_name_input"
+                    android:foreground="?attr/focused_selector"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:importantForAutofill="no"
@@ -70,6 +72,7 @@
 
             <Button
                 android:id="@+id/select_channel_button"
+                android:foreground="?attr/focused_selector"
                 style="@style/Widget.AppCompat.Button.Borderless"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -186,6 +189,7 @@
 
         <ImageButton
             android:id="@+id/delete_button"
+            android:foreground="?attr/focused_selector"
             style="?buttonBarButtonStyle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -200,6 +204,7 @@
 
         <Button
             android:id="@+id/cancel_button"
+            android:foreground="?attr/focused_selector"
             style="?buttonBarButtonStyle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -208,6 +213,7 @@
 
         <Button
             android:id="@+id/confirm_button"
+            android:foreground="?attr/focused_selector"
             style="?buttonBarButtonStyle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

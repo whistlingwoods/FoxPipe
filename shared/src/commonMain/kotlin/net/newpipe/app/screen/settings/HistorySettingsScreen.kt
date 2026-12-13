@@ -18,7 +18,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,10 +30,13 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
+import net.newpipe.app.composable.FocusTextButton
 import net.newpipe.app.composable.PreferenceCategoryTitle
 import net.newpipe.app.composable.PreferenceRow
 import net.newpipe.app.composable.SwitchPreference
 import net.newpipe.app.composable.TopAppBar
+import net.newpipe.app.composable.requestInitialFocus
+import net.newpipe.app.navigation.LocalNavigator
 import net.newpipe.app.navigation.Navigator
 import net.newpipe.app.preferences.HistoryPreferences.DEFAULT_ENABLE_PLAYBACK_RESUME
 import net.newpipe.app.preferences.HistoryPreferences.DEFAULT_ENABLE_PLAYBACK_STATE_LISTS
@@ -75,7 +77,6 @@ import newpipe.shared.generated.resources.settings_category_history_title
 import newpipe.shared.generated.resources.watch_history_deleted
 import newpipe.shared.generated.resources.watch_history_states_deleted
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 enum class HistoryClearTarget {
@@ -86,7 +87,7 @@ enum class HistoryClearTarget {
 
 @Composable
 fun HistorySettingsScreen(
-    navigator: Navigator = koinInject(),
+    navigator: Navigator = LocalNavigator.current,
     viewModel: HistorySettingsViewModel = koinViewModel()
 ) {
     val watchHistoryEnabled by viewModel.watchHistoryEnabled.collectAsStateWithLifecycle()
@@ -203,6 +204,7 @@ fun HistorySettingsScreenContent(
                 .padding(WindowInsets.navigationBars.asPaddingValues())
         ) {
             SwitchPreference(
+                modifier = Modifier.requestInitialFocus(),
                 title = stringResource(Res.string.enable_watch_history_title),
                 summary = stringResource(Res.string.enable_watch_history_summary),
                 checked = watchHistoryEnabled,
@@ -299,12 +301,12 @@ private fun ClearDataConfirmationDialog(
         onDismissRequest = onDismiss,
         title = { Text(text = title) },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
+            FocusTextButton(onClick = onConfirm) {
                 Text(text = stringResource(Res.string.delete))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            FocusTextButton(onClick = onDismiss) {
                 Text(text = stringResource(Res.string.cancel))
             }
         }

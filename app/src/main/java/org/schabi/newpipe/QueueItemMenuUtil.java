@@ -40,9 +40,30 @@ public final class QueueItemMenuUtil {
             popupMenu.getMenu().findItem(R.id.menu_item_details).setVisible(false);
         }
 
+        // FlipPipe: queue reordering is drag-only upstream; the popup
+        // (opened with Menu/* on a focused item) is the key path, so it
+        // carries move up/down, hidden at the ends of the queue.
+        final int queueIndex = playQueue.indexOf(item);
+        popupMenu.getMenu().findItem(R.id.menu_item_move_up)
+                .setVisible(queueIndex > 0);
+        popupMenu.getMenu().findItem(R.id.menu_item_move_down)
+                .setVisible(queueIndex >= 0 && queueIndex < playQueue.size() - 1);
+
         popupMenu.setOnMenuItemClickListener(menuItem -> {
             final int itemId = menuItem.getItemId();
-            if (itemId == R.id.menu_item_remove) {
+            if (itemId == R.id.menu_item_move_up) {
+                final int index = playQueue.indexOf(item);
+                if (index > 0) {
+                    playQueue.move(index, index - 1);
+                }
+                return true;
+            } else if (itemId == R.id.menu_item_move_down) {
+                final int index = playQueue.indexOf(item);
+                if (index >= 0 && index < playQueue.size() - 1) {
+                    playQueue.move(index, index + 1);
+                }
+                return true;
+            } else if (itemId == R.id.menu_item_remove) {
                 final int index = playQueue.indexOf(item);
                 playQueue.remove(index);
                 return true;

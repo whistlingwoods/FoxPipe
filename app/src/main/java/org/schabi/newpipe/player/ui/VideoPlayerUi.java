@@ -82,6 +82,7 @@ import org.schabi.newpipe.player.playqueue.PlayQueueItem;
 import org.schabi.newpipe.player.seekbarpreview.SeekbarPreviewThumbnailHelper;
 import org.schabi.newpipe.player.seekbarpreview.SeekbarPreviewThumbnailHolder;
 import org.schabi.newpipe.util.DeviceUtils;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.external_communication.KoreUtils;
@@ -241,6 +242,9 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             ShareUtils.copyToClipboard(context, player.getVideoUrlAtCurrentTime());
             return true;
         });
+        // FlipPipe: Menu/* on the focused share button copies the URL,
+        // like long-pressing it.
+        KeyHelper.installLongClickKey(binding.share);
         binding.fullScreenButton.setOnClickListener(makeOnClickListener(() -> {
             player.setRecovery();
             NavigationHelper.playOnMainPlayer(context,
@@ -306,8 +310,10 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
 
         binding.moreOptionsButton.setOnClickListener(null);
         binding.moreOptionsButton.setOnLongClickListener(null);
+        binding.moreOptionsButton.setOnKeyListener(null);
         binding.share.setOnClickListener(null);
         binding.share.setOnLongClickListener(null);
+        binding.share.setOnKeyListener(null);
         binding.fullScreenButton.setOnClickListener(null);
         binding.screenRotationButton.setOnClickListener(null);
         binding.playWithKodi.setOnClickListener(null);
@@ -725,6 +731,20 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         return binding != null && binding.playbackControlRoot.getVisibility() == View.VISIBLE;
     }
 
+    /**
+     * FlipPipe: how long controls stay up before auto-hiding. Touch
+     * users get the upstream 2 seconds; key users get 7, because
+     * reaching the next control is several D-pad presses, not a tap.
+     * Every auto-hide path must use this, not the touch default.
+     *
+     * @return the auto-hide delay in milliseconds
+     */
+    protected long controlsHideTime() {
+        return binding.playbackControlRoot.isInTouchMode()
+                ? DEFAULT_CONTROLS_HIDE_TIME
+                : DPAD_CONTROLS_HIDE_TIME;
+    }
+
     public void showControlsThenHide() {
         if (DEBUG) {
             Log.d(TAG, "showControlsThenHide() called");
@@ -733,13 +753,10 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         showOrHideButtons();
         showSystemUIPartially();
 
-        final long hideTime = binding.playbackControlRoot.isInTouchMode()
-                ? DEFAULT_CONTROLS_HIDE_TIME
-                : DPAD_CONTROLS_HIDE_TIME;
-
         showHideShadow(true, DEFAULT_CONTROLS_DURATION);
         animate(binding.playbackControlRoot, true, DEFAULT_CONTROLS_DURATION,
-                AnimationType.ALPHA, 0, () -> hideControls(DEFAULT_CONTROLS_DURATION, hideTime));
+                AnimationType.ALPHA, 0,
+                () -> hideControls(DEFAULT_CONTROLS_DURATION, controlsHideTime()));
     }
 
     public void showControls(final long duration) {
@@ -1518,12 +1535,17 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             animate(binding.playbackControlRoot, true, DEFAULT_CONTROLS_DURATION,
                     AnimationType.ALPHA, 0, () -> {
                         if (player.getCurrentState() == STATE_PLAYING && !isSomePopupMenuVisible) {
-                            if (v == binding.playPauseButton
+                            // FlipPipe: a Center press is a click too, but
+                            // key users keep the D-pad hide time - the
+                            // touch paths below (2s, instant in
+                            // fullscreen) strand focus mid-navigation.
+                            if (binding.playbackControlRoot.isInTouchMode()
+                                    && (v == binding.playPauseButton
                                     // Hide controls in fullscreen immediately
-                                    || (v == binding.screenRotationButton && isFullscreen())) {
+                                    || (v == binding.screenRotationButton && isFullscreen()))) {
                                 hideControls(0, 0);
                             } else {
-                                hideControls(DEFAULT_CONTROLS_DURATION, DEFAULT_CONTROLS_HIDE_TIME);
+                                hideControls(DEFAULT_CONTROLS_DURATION, controlsHideTime());
                             }
                         }
                     });
@@ -1531,6 +1553,75 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     }
 
     public boolean onKeyDown(final int keyCode) {
+        // FlipPipe chunk 3: keypad/media transport while the player sheet
+        // is expanded (MainActivity only forwards keys then). 5 toggles
+        // play/pause, 4/6 seek by the configured seek duration, 1/3 go to
+        // the previous/next queue item, 7 cycles repeat, 9 toggles shuffle
+        // (same map as PlayQueueActivity); media keys do the same.
+        // Skipped while a list (queue/playlist) or popup menu is open so
+        // those surfaces keep their keys. Volume stays on the hardware
+        // volume keys, which Android routes to the music stream.
+        if (!isAnyListViewOpen() && !isSomePopupMenuVisible) {
+            boolean transportHandled = true;
+            switch (keyCode) {
+                case KeyEvent.KEYCODE_5:
+                case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
+                // FlipPipe: the green Call key toggles play/pause and
+                // the red End key pauses, like a flip phone's own
+                // music player. Only while a player is open - with no
+                // player these keys keep their phone behaviour.
+                case KeyEvent.KEYCODE_CALL:
+                    player.playPause();
+                    break;
+                case KeyEvent.KEYCODE_MEDIA_PLAY:
+                    player.play();
+                    break;
+                case KeyEvent.KEYCODE_MEDIA_PAUSE:
+                case KeyEvent.KEYCODE_ENDCALL:
+                    player.pause();
+                    break;
+                case KeyEvent.KEYCODE_4:
+                case KeyEvent.KEYCODE_MEDIA_REWIND:
+                    player.fastRewind();
+                    break;
+                case KeyEvent.KEYCODE_6:
+                case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
+                    player.fastForward();
+                    break;
+                case KeyEvent.KEYCODE_1:
+                case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
+                    player.playPrevious();
+                    break;
+                case KeyEvent.KEYCODE_3:
+                case KeyEvent.KEYCODE_MEDIA_NEXT:
+                    player.playNext();
+                    break;
+                case KeyEvent.KEYCODE_7:
+                    player.cycleNextRepeatMode();
+                    break;
+                case KeyEvent.KEYCODE_9:
+                    player.toggleShuffleModeEnabled();
+                    break;
+                case KeyEvent.KEYCODE_2:
+                    player.stepPlaybackSpeed(false);
+                    binding.playbackSpeed.setText(formatSpeed(player.getPlaybackSpeed()));
+                    break;
+                case KeyEvent.KEYCODE_8:
+                    player.stepPlaybackSpeed(true);
+                    binding.playbackSpeed.setText(formatSpeed(player.getPlaybackSpeed()));
+                    break;
+                case KeyEvent.KEYCODE_0:
+                    player.cycleSleepTimer();
+                    break;
+                default:
+                    transportHandled = false;
+                    break;
+            }
+            if (transportHandled) {
+                showControlsThenHide();
+                return true;
+            }
+        }
         switch (keyCode) {
             case KeyEvent.KEYCODE_BACK:
                 if (DeviceUtils.isTv(context) && isControlsVisible()) {

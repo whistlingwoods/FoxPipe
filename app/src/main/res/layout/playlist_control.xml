@@ -14,6 +14,7 @@
         android:background="?attr/selectableItemBackground"
         android:clickable="true"
         android:focusable="true"
+        android:foreground="?attr/focused_selector"
         android:gravity="center">
 
         <org.schabi.newpipe.views.NewPipeTextView
@@ -43,6 +44,7 @@
         android:background="?attr/selectableItemBackground"
         android:clickable="true"
         android:focusable="true"
+        android:foreground="?attr/focused_selector"
         android:gravity="center">
 
         <org.schabi.newpipe.views.NewPipeTextView
@@ -72,6 +74,7 @@
         android:background="?attr/selectableItemBackground"
         android:clickable="true"
         android:focusable="true"
+        android:foreground="?attr/focused_selector"
         android:gravity="center">
 
         <org.schabi.newpipe.views.NewPipeTextView

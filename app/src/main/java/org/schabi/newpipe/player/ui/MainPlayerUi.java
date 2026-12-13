@@ -33,6 +33,7 @@ import android.view.ViewParent;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -71,6 +72,7 @@ import org.schabi.newpipe.player.playqueue.PlayQueueItemBuilder;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemHolder;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemTouchCallback;
 import org.schabi.newpipe.util.DeviceUtils;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.external_communication.KoreUtils;
 import org.schabi.newpipe.util.external_communication.ShareUtils;
@@ -212,6 +214,8 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
             hideSystemUIIfNeeded();
             return true;
         });
+        // FlipPipe: Menu/* on the focused button runs its long-press action.
+        KeyHelper.installLongClickKey(binding.moreOptionsButton);
     }
 
     @Override
@@ -824,6 +828,17 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
             }
 
             @Override
+            public void removed(final PlayQueueItem item, final View view) {
+                @Nullable final PlayQueue playQueue = player.getPlayQueue();
+                if (playQueue != null) {
+                    final int index = playQueue.indexOf(item);
+                    if (index != -1) {
+                        playQueue.remove(index);
+                    }
+                }
+            }
+
+            @Override
             public void onStartDrag(final PlayQueueItemHolder viewHolder) {
                 if (itemTouchHelper != null) {
                     itemTouchHelper.startDrag(viewHolder);
@@ -887,14 +902,82 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
 
     @Override
     public boolean onKeyDown(final int keyCode) {
-        if (keyCode == KeyEvent.KEYCODE_SPACE && isFullscreen) {
+        // FlipPipe: Space toggles playback whenever the player sheet is
+        // expanded, not only in fullscreen (keys only reach here then).
+        if (keyCode == KeyEvent.KEYCODE_SPACE) {
             player.playPause();
-            if (player.isPlaying()) {
+            if (isFullscreen && player.isPlaying()) {
                 hideControls(0, 0);
+            } else {
+                showControlsThenHide();
             }
             return true;
         }
+        // FlipPipe: # is the fullscreen key while the sheet is
+        // expanded (# opens search while browsing, so it is free
+        // here). Entering fullscreen otherwise needs rotating the
+        // phone or the screen-rotation button, which is only shown
+        // when orientation is locked, the video is vertical, or on
+        // tablets - none of which a flip phone can rely on. This
+        // enters portrait fullscreen directly, keypad still upright;
+        // Back exits, as before. Once fullscreen, # cycles the
+        // brightness instead (was swipe-only via the gesture
+        // listener), in steps ending back at the system level; the
+        // level is saved like the gesture saves it, and restored on
+        // re-entering fullscreen.
+        if (keyCode == KeyEvent.KEYCODE_POUND
+                && !isAnyListViewOpen() && !isSomePopupMenuVisible) {
+            if (isFullscreen) {
+                cycleBrightness();
+                return true;
+            }
+            if (!player.isAudioOnly()) {
+                toggleFullscreen();
+                return true;
+            }
+        }
+        // FlipPipe: * cycles the video resize mode (FIT/FILL/ZOOM) while
+        // the sheet is expanded, the key equivalent of tapping the
+        // resize label (also pinch). * expands the collapsed/hidden
+        // sheet and the popup player, so it is free here; a focused
+        // view claiming * as its context action never reaches this.
+        if (keyCode == KeyEvent.KEYCODE_STAR
+                && !isAnyListViewOpen() && !isSomePopupMenuVisible) {
+            onResizeClicked();
+            Toast.makeText(context, binding.resizeTextView.getText(),
+                    Toast.LENGTH_SHORT).show();
+            showControlsThenHide();
+            return true;
+        }
         return super.onKeyDown(keyCode);
+    }
+
+    private void cycleBrightness() {
+        final AppCompatActivity activity = getParentActivity().orElse(null);
+        if (activity == null) {
+            return;
+        }
+        final float[] steps = {0.2f, 0.4f, 0.6f, 0.8f, 1.0f};
+        final WindowManager.LayoutParams layoutParams = activity.getWindow().getAttributes();
+        // System level (-1) starts the cycle; past full goes back to it.
+        float next = steps[0];
+        if (layoutParams.screenBrightness >= 0) {
+            next = -1f;
+            for (final float step : steps) {
+                if (step > layoutParams.screenBrightness + 0.01f) {
+                    next = step;
+                    break;
+                }
+            }
+        }
+        layoutParams.screenBrightness = next;
+        activity.getWindow().setAttributes(layoutParams);
+        PlayerHelper.setScreenBrightness(activity, next);
+        final String label = next < 0
+                ? context.getString(R.string.brightness_system)
+                : context.getString(R.string.brightness) + ": "
+                        + Math.round(next * 100) + "%";
+        Toast.makeText(context, label, Toast.LENGTH_SHORT).show();
     }
     //endregion
 
@@ -957,6 +1040,14 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
         binding.metadataView.setVisibility(isFullscreen ? View.VISIBLE : View.GONE);
         binding.playerCloseButton.setVisibility(isFullscreen ? View.GONE : View.VISIBLE);
         setupScreenRotationButton();
+
+        if (!isFullscreen) {
+            getParentActivity().ifPresent(activity -> {
+                if (!DeviceUtils.isTablet(activity)) {
+                    PlayerHelper.restoreLockedOrientation(activity);
+                }
+            });
+        }
     }
 
     public void checkLandscape() {

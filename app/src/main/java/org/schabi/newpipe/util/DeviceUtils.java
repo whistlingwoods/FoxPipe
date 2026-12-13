@@ -250,7 +250,8 @@ public final class DeviceUtils {
 
     public static boolean isTablet(@NonNull final Context context) {
         final String tabletModeSetting = PreferenceManager.getDefaultSharedPreferences(context)
-                .getString(context.getString(R.string.tablet_mode_key), "");
+                .getString(context.getString(R.string.tablet_mode_key),
+                        context.getString(R.string.tablet_mode_off_key));
 
         if (tabletModeSetting.equals(context.getString(R.string.tablet_mode_on_key))) {
             return true;

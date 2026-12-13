@@ -20,7 +20,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,11 +32,14 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
+import net.newpipe.app.composable.FocusTextButton
 import net.newpipe.app.composable.PreferenceRow
 import net.newpipe.app.composable.TopAppBar
 import net.newpipe.app.composable.noFileManagerMessage
+import net.newpipe.app.composable.requestInitialFocus
 import net.newpipe.app.model.BackupFile
 import net.newpipe.app.model.SettingsFormat
+import net.newpipe.app.navigation.LocalNavigator
 import net.newpipe.app.navigation.Navigator
 import net.newpipe.app.platform.BackupRestoreActions
 import net.newpipe.app.platform.DownloadStorageActions
@@ -76,7 +78,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun BackupRestoreSettingsScreen(
-    navigator: Navigator = koinInject(),
+    navigator: Navigator = LocalNavigator.current,
     viewModel: BackupRestoreSettingsViewModel = koinViewModel(),
     backupRestoreActions: BackupRestoreActions = koinInject(),
     storage: DownloadStorageActions = koinInject()
@@ -227,6 +229,7 @@ fun BackupRestoreSettingsScreenContent(
                 .padding(WindowInsets.navigationBars.asPaddingValues())
         ) {
             PreferenceRow(
+                modifier = Modifier.requestInitialFocus(),
                 title = stringResource(Res.string.import_data_title),
                 summary = stringResource(Res.string.import_data_summary),
                 onClick = onImportData
@@ -279,7 +282,7 @@ fun BackupRestoreSettingsScreenContent(
             title = { Text(text = stringResource(Res.string.no_app_to_open_intent)) },
             text = { Text(text = noFileManagerMessage(storageAccessFrameworkConfigurable)) },
             confirmButton = {
-                TextButton(onClick = onDismissNoFileManager) {
+                FocusTextButton(onClick = onDismissNoFileManager) {
                     Text(text = stringResource(Res.string.ok))
                 }
             }
@@ -311,12 +314,12 @@ private fun ConfirmationDialog(
         onDismissRequest = onDismiss,
         text = { Text(text = message) },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
+            FocusTextButton(onClick = onConfirm) {
                 Text(text = stringResource(Res.string.ok))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            FocusTextButton(onClick = onDismiss) {
                 Text(text = stringResource(Res.string.cancel))
             }
         }
@@ -342,12 +345,12 @@ private fun SettingsImportDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
+            FocusTextButton(onClick = onConfirm) {
                 Text(text = stringResource(Res.string.ok))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            FocusTextButton(onClick = onDismiss) {
                 Text(text = stringResource(Res.string.cancel))
             }
         }

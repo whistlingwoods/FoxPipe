@@ -13,6 +13,7 @@ import org.schabi.newpipe.extractor.channel.ChannelInfoItem;
 import org.schabi.newpipe.extractor.utils.Utils;
 import org.schabi.newpipe.info_list.InfoItemBuilder;
 import org.schabi.newpipe.local.history.HistoryRecordManager;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.image.CoilHelper;
 
@@ -21,6 +22,7 @@ public class ChannelMiniInfoItemHolder extends InfoItemHolder {
     private final TextView itemTitleView;
     private final TextView itemAdditionalDetailView;
     private final TextView itemChannelDescriptionView;
+    private ChannelInfoItem currentItem;
 
     ChannelMiniInfoItemHolder(final InfoItemBuilder infoItemBuilder, final int layoutId,
                               final ViewGroup parent) {
@@ -44,6 +46,7 @@ public class ChannelMiniInfoItemHolder extends InfoItemHolder {
             return;
         }
         final ChannelInfoItem item = (ChannelInfoItem) infoItem;
+        currentItem = item;
 
         itemTitleView.setText(item.getName());
         itemTitleView.setSelected(true);
@@ -113,5 +116,10 @@ public class ChannelMiniInfoItemHolder extends InfoItemHolder {
         } else {
             return null;
         }
+    }
+
+    @Override
+    protected boolean onSoftKey(final boolean left) {
+        return KeyHelper.enqueueChannelOnSoftKey(itemBuilder.getContext(), currentItem, left);
     }
 }

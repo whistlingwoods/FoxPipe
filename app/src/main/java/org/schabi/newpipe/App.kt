@@ -24,6 +24,7 @@ import io.reactivex.rxjava3.plugins.RxJavaPlugins
 import java.io.IOException
 import java.io.InterruptedIOException
 import java.net.SocketException
+import net.newpipe.app.TransportKeyHook
 import org.acra.ACRA.init
 import org.acra.ACRA.isACRASenderServiceProcess
 import org.acra.config.CoreConfigurationBuilder
@@ -34,6 +35,7 @@ import org.schabi.newpipe.extractor.services.youtube.extractors.YoutubeStreamExt
 import org.schabi.newpipe.ktx.hasAssignableCause
 import org.schabi.newpipe.settings.NewPipeSettings
 import org.schabi.newpipe.util.BridgeStateSaverInitializer
+import org.schabi.newpipe.util.KeyHelper
 import org.schabi.newpipe.util.Localization
 import org.schabi.newpipe.util.ServiceHelper
 import org.schabi.newpipe.util.StateSaver
@@ -102,6 +104,12 @@ open class App :
             Localization.getPreferredContentCountry(this)
         )
         Localization.initPrettyTime(Localization.resolvePrettyTime())
+
+        // FlipPipe: Compose screens route keypad transport keys to
+        // the player through this hook (shared module cannot see it).
+        TransportKeyHook.handler = { activity, keyCode, event ->
+            KeyHelper.dispatchTransportKey(activity, keyCode, event)
+        }
 
         BridgeStateSaverInitializer.init(this)
         StateSaver.init(this)

@@ -64,6 +64,7 @@ import org.schabi.newpipe.util.AudioTrackAdapter;
 import org.schabi.newpipe.util.AudioTrackAdapter.AudioTracksWrapper;
 import org.schabi.newpipe.util.FilePickerActivityHelper;
 import org.schabi.newpipe.util.FilenameUtils;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.ListHelper;
 import org.schabi.newpipe.util.PermissionHelper;
 import org.schabi.newpipe.util.SecondaryStreamHelper;
@@ -300,6 +301,8 @@ public class DownloadDialog extends DialogFragment
 
         dialogBinding.fileName.setText(FilenameUtils.createFilename(getContext(),
                 currentInfo.getName()));
+        // FlipPipe: Center on the file name summons the keypad IME.
+        KeyHelper.installKeyboardOnClick(dialogBinding.fileName);
         selectedAudioIndex = ListHelper.getDefaultAudioFormat(getContext(),
                 getWrappedAudioStreams().getStreamsList());
 
@@ -309,15 +312,33 @@ public class DownloadDialog extends DialogFragment
         dialogBinding.audioStreamSpinner.setOnItemSelectedListener(this);
         dialogBinding.audioTrackSpinner.setOnItemSelectedListener(this);
         dialogBinding.videoAudioGroup.setOnCheckedChangeListener(this);
+        // FlipPipe: D-pad left/right steps a focused spinner's
+        // selection (quality, audio stream, audio track) directly;
+        // Center still opens its dropdown.
+        KeyHelper.installSpinnerKeys(dialogBinding.qualitySpinner,
+                dialogBinding.audioStreamSpinner, dialogBinding.audioTrackSpinner);
 
         initToolbar(dialogBinding.toolbarLayout.toolbar);
         setupDownloadOptions();
+        // FlipPipe: open with D-pad focus on the checked download
+        // type, not wherever focus search lands first (the file-name
+        // field, with its keypad IME, or the toolbar). From there
+        // Down walks type, spinner, and threads in layout order.
+        final int checkedId = dialogBinding.videoAudioGroup.getCheckedRadioButtonId();
+        final View checkedButton = checkedId == View.NO_ID
+                ? null : dialogBinding.videoAudioGroup.findViewById(checkedId);
+        if (checkedButton != null) {
+            dialogBinding.getRoot().post(checkedButton::requestFocus);
+        }
 
         prefs = PreferenceManager.getDefaultSharedPreferences(requireContext());
 
-        final int threads = prefs.getInt(getString(R.string.default_download_threads), 3);
+        final int threads = prefs.getInt(getString(R.string.default_download_threads), 1);
         dialogBinding.threadsCount.setText(String.valueOf(threads));
         dialogBinding.threads.setProgress(threads - 1);
+        // FlipPipe: D-pad left/right steps the thread count by one,
+        // not SeekBar's default max/20 jump.
+        dialogBinding.threads.setKeyProgressIncrement(1);
         dialogBinding.threads.setOnSeekBarChangeListener(new SimpleOnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(@NonNull final SeekBar seekbar,
@@ -658,8 +679,10 @@ public class DownloadDialog extends DialogFragment
                 ? View.VISIBLE : View.GONE);
 
         prefs = PreferenceManager.getDefaultSharedPreferences(requireContext());
+        // FlipPipe: music-first - a first download defaults to audio, not
+        // video; the last-used type still wins once the user picks one.
         final String defaultMedia = prefs.getString(getString(R.string.last_used_download_type),
-                getString(R.string.last_download_type_video_key));
+                getString(R.string.last_download_type_audio_key));
 
         if (isVideoStreamsAvailable
                 && (defaultMedia.equals(getString(R.string.last_download_type_video_key)))) {
@@ -673,12 +696,12 @@ public class DownloadDialog extends DialogFragment
                 && (defaultMedia.equals(getString(R.string.last_download_type_subtitle_key)))) {
             dialogBinding.subtitleButton.setChecked(true);
             setupSubtitleSpinner();
-        } else if (isVideoStreamsAvailable) {
-            dialogBinding.videoButton.setChecked(true);
-            setupVideoSpinner();
         } else if (isAudioStreamsAvailable) {
             dialogBinding.audioButton.setChecked(true);
             setupAudioSpinner();
+        } else if (isVideoStreamsAvailable) {
+            dialogBinding.videoButton.setChecked(true);
+            setupVideoSpinner();
         } else if (isSubtitleStreamsAvailable) {
             dialogBinding.subtitleButton.setChecked(true);
             setupSubtitleSpinner();
@@ -737,11 +760,11 @@ public class DownloadDialog extends DialogFragment
     }
 
     private void showFailedDialog(@StringRes final int msg) {
-        new AlertDialog.Builder(context)
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(context)
                 .setTitle(R.string.general_error)
                 .setMessage(msg)
                 .setNegativeButton(getString(R.string.ok), null)
-                .show();
+                .show(), AlertDialog.BUTTON_NEGATIVE);
     }
 
     private void launchDirectoryPicker(final ActivityResultLauncher<Intent> launcher) {
@@ -969,7 +992,10 @@ public class DownloadDialog extends DialogFragment
                     break;
             }
 
-            askDialog.show();
+            // FlipPipe: focus Cancel, so Center cannot overwrite or
+            // forget the existing download by accident.
+            KeyHelper.focusDialogButton(askDialog.show(),
+                    AlertDialog.BUTTON_NEGATIVE);
             return;
         }
 
@@ -1013,7 +1039,9 @@ public class DownloadDialog extends DialogFragment
             }
         });
 
-        askDialog.show();
+        // FlipPipe: focus Cancel, as above.
+        KeyHelper.focusDialogButton(askDialog.show(),
+                AlertDialog.BUTTON_NEGATIVE);
     }
 
     private void continueSelectedDownload(@NonNull final StoredFileHelper storage) {

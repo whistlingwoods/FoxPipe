@@ -25,6 +25,7 @@ import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.drawable.Drawable;
 import android.util.TypedValue;
+import android.view.View;
 
 import androidx.annotation.AttrRes;
 import androidx.annotation.NonNull;
@@ -36,6 +37,8 @@ import androidx.appcompat.app.AppCompatDelegate;
 import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.content.ContextCompat;
 import androidx.preference.PreferenceManager;
+
+import com.google.android.material.tabs.TabLayout;
 
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.extractor.NewPipe;
@@ -242,6 +245,38 @@ public final class ThemeHelper {
         final TypedValue typedValue = new TypedValue();
         context.getTheme().resolveAttribute(attrResId, typedValue, true);
         return AppCompatResources.getDrawable(context, typedValue.resourceId);
+    }
+
+    /**
+     * FlipPipe: make every tab in a {@link TabLayout} visibly focusable by
+     * D-pad. The tab ripple only shows on touch, so a key-focused tab was
+     * invisible; give each tab view the theme's focused_selector as its
+     * foreground (the same highlight list items use) and ensure it can
+     * take key focus. Call after tabs are (re)populated, since refreshing
+     * a tab layout recreates its tab views.
+     *
+     * @param tabLayout the tab layout whose tabs should show key focus
+     */
+    public static void applyTabKeyFocus(@NonNull final TabLayout tabLayout) {
+        final Context context = tabLayout.getContext();
+        for (int i = 0; i < tabLayout.getTabCount(); i++) {
+            final TabLayout.Tab tab = tabLayout.getTabAt(i);
+            if (tab == null || tab.view == null) {
+                continue;
+            }
+            final View tabView = tab.view;
+            tabView.setFocusable(true);
+            final TypedValue focusedSelector = new TypedValue();
+            if (context.getTheme().resolveAttribute(
+                    R.attr.focused_selector, focusedSelector, true)
+                    && focusedSelector.resourceId != 0) {
+                final Drawable foreground = ContextCompat.getDrawable(
+                        context, focusedSelector.resourceId);
+                if (foreground != null) {
+                    tabView.setForeground(foreground.mutate());
+                }
+            }
+        }
     }
 
     /**

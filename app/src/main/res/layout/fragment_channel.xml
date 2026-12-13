@@ -59,6 +59,9 @@
 
                 <com.google.android.material.imageview.ShapeableImageView
                     android:id="@+id/sub_channel_avatar_view"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/focused_selector"
                     android:layout_width="@dimen/sub_channel_avatar_size"
                     android:layout_height="@dimen/sub_channel_avatar_size"
                     android:padding="1dp"
@@ -91,6 +94,9 @@
 
                 <org.schabi.newpipe.views.NewPipeTextView
                     android:id="@+id/sub_channel_title_view"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/focused_selector"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
@@ -124,6 +130,7 @@
 
                 <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/channel_subscribe_button"
+                    android:foreground="?attr/focused_selector"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/subscribe_button_title"

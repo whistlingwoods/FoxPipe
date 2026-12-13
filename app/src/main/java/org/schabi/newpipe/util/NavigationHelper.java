@@ -325,14 +325,14 @@ public final class NavigationHelper {
                                                      @NonNull final Intent intent) {
         if (!ShareUtils.tryOpenIntentInApp(context, intent)) {
             if (context instanceof Activity) {
-                new AlertDialog.Builder(context)
+                KeyHelper.focusDialogButton(new AlertDialog.Builder(context)
                         .setMessage(R.string.no_player_found)
                         .setPositiveButton(R.string.install, (dialog, which) ->
                                 ShareUtils.installApp(context,
                                         context.getString(R.string.vlc_package)))
                         .setNegativeButton(R.string.cancel, (dialog, which) ->
                                 Log.i("NavigationHelper", "You unlocked a secret unicorn."))
-                        .show();
+                        .show(), AlertDialog.BUTTON_NEGATIVE);
             } else {
                 Toast.makeText(context, R.string.no_player_found_toast, Toast.LENGTH_LONG).show();
             }

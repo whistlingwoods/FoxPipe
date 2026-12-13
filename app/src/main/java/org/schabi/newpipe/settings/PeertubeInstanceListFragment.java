@@ -35,6 +35,7 @@ import org.schabi.newpipe.databinding.FragmentInstanceListBinding;
 import org.schabi.newpipe.databinding.ItemInstanceBinding;
 import org.schabi.newpipe.extractor.services.peertube.PeertubeInstance;
 import org.schabi.newpipe.util.Constants;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.PeertubeHelper;
 import org.schabi.newpipe.util.ThemeHelper;
 
@@ -94,7 +95,13 @@ public class PeertubeInstanceListFragment extends Fragment {
 
         instanceListAdapter = new InstanceListAdapter(requireContext(), itemTouchHelper);
         binding.instances.setAdapter(instanceListAdapter);
-        instanceListAdapter.submitList(PeertubeHelper.getInstanceList(requireContext()));
+        // FlipPipe: once the instances are in, start D-pad focus on
+        // the first one instead of nowhere.
+        instanceListAdapter.submitList(PeertubeHelper.getInstanceList(requireContext()), () -> {
+            if (binding != null) {
+                KeyHelper.focusFirstItemIfUnfocused(getActivity(), binding.instances);
+            }
+        });
     }
 
     @Override
@@ -169,7 +176,9 @@ public class PeertubeInstanceListFragment extends Fragment {
 
     private void restoreDefaults() {
         final Context context = requireContext();
-        new AlertDialog.Builder(context)
+        // FlipPipe: focus Cancel, so Center cannot restore defaults
+        // by accident.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(context)
                 .setTitle(R.string.restore_defaults)
                 .setMessage(R.string.restore_defaults_confirmation)
                 .setNegativeButton(R.string.cancel, null)
@@ -178,7 +187,7 @@ public class PeertubeInstanceListFragment extends Fragment {
                     selectInstance(PeertubeInstance.DEFAULT_INSTANCE);
                     instanceListAdapter.submitList(PeertubeHelper.getInstanceList(context));
                 })
-                .show();
+                .show(), AlertDialog.BUTTON_NEGATIVE);
     }
 
     private void showAddItemDialog(final Context c) {
@@ -186,6 +195,8 @@ public class PeertubeInstanceListFragment extends Fragment {
         dialogBinding.dialogEditText.setInputType(
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         dialogBinding.dialogEditText.setHint(R.string.peertube_instance_add_help);
+        // FlipPipe: force the keypad IME up so letters type, not digits.
+        KeyHelper.showKeyboardForced(dialogBinding.dialogEditText);
 
         new AlertDialog.Builder(c)
                 .setTitle(R.string.peertube_instance_add_title)
@@ -303,14 +314,7 @@ public class PeertubeInstanceListFragment extends Fragment {
                     instanceListAdapter.notifyItemChanged(position);
                     return;
                 }
-                final var list = new ArrayList<>(instanceListAdapter.getCurrentList());
-                list.remove(position);
-
-                if (list.isEmpty()) {
-                    list.add(selectedInstance);
-                }
-
-                instanceListAdapter.submitList(list);
+                instanceListAdapter.removeItem(position);
             }
         };
     }
@@ -334,6 +338,15 @@ public class PeertubeInstanceListFragment extends Fragment {
         public void swapItems(final int fromPosition, final int toPosition) {
             final var list = new ArrayList<>(getCurrentList());
             Collections.swap(list, fromPosition, toPosition);
+            submitList(list);
+        }
+
+        public void removeItem(final int position) {
+            final var list = new ArrayList<>(getCurrentList());
+            list.remove(position);
+            if (list.isEmpty()) {
+                list.add(selectedInstance);
+            }
             submitList(list);
         }
 
@@ -390,6 +403,39 @@ public class PeertubeInstanceListFragment extends Fragment {
                         }
                         lastChecked = itemBinding.selectInstanceRB;
                     }
+                });
+                // FlipPipe: the row itself is the D-pad target. Center
+                // selects the instance; Menu/* offers the move/remove
+                // actions that were drag-handle and swipe only, and
+                // Del removes directly. The selected instance cannot
+                // be removed, same as swipe.
+                itemBinding.getRoot().setOnClickListener(view ->
+                        itemBinding.selectInstanceRB.setChecked(true));
+                itemBinding.getRoot().setOnKeyListener((view, keyCode, event) -> {
+                    final boolean contextKey = KeyHelper.isContextKey(keyCode, event);
+                    if (!contextKey && !KeyHelper.isDeleteKey(keyCode, event)) {
+                        return false;
+                    }
+                    final int currentPosition = getBindingAdapterPosition();
+                    if (currentPosition == RecyclerView.NO_POSITION) {
+                        return false;
+                    }
+                    final boolean isSelected = selectedInstance.getUrl()
+                            .equals(getItem(currentPosition).getUrl());
+                    if (!contextKey) {
+                        if (isSelected) {
+                            return false;
+                        }
+                        removeItem(currentPosition);
+                        return true;
+                    }
+                    KeyHelper.showReorderPopup(view,
+                            currentPosition > 0,
+                            currentPosition < getItemCount() - 1,
+                            () -> swapItems(currentPosition, currentPosition - 1),
+                            () -> swapItems(currentPosition, currentPosition + 1),
+                            isSelected ? null : () -> removeItem(currentPosition));
+                    return true;
                 });
                 itemBinding.instanceIcon.setImageResource(R.drawable.ic_placeholder_peertube);
             }

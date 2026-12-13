@@ -172,6 +172,8 @@
 
                             <org.schabi.newpipe.views.NewPipeTextView
                                 android:id="@+id/audioTrackTextView"
+                                android:clickable="true"
+                                android:focusable="true"
                                 android:layout_width="wrap_content"
                                 android:layout_height="35dp"
                                 android:layout_gravity="right"
@@ -194,6 +196,8 @@
 
                     <org.schabi.newpipe.views.NewPipeTextView
                         android:id="@+id/qualityTextView"
+                        android:clickable="true"
+                        android:focusable="true"
                         android:layout_width="wrap_content"
                         android:layout_height="35dp"
                         android:layout_marginEnd="8dp"
@@ -208,6 +212,8 @@
 
                     <org.schabi.newpipe.views.NewPipeTextView
                         android:id="@+id/playbackSpeed"
+                        android:clickable="true"
+                        android:focusable="true"
                         android:layout_width="wrap_content"
                         android:layout_height="35dp"
                         android:layout_marginEnd="8dp"
@@ -285,6 +291,8 @@
 
                     <org.schabi.newpipe.views.NewPipeTextView
                         android:id="@+id/resizeTextView"
+                        android:clickable="true"
+                        android:focusable="true"
                         android:layout_width="wrap_content"
                         android:layout_height="35dp"
                         android:layout_marginEnd="8dp"
@@ -304,6 +312,8 @@
 
                         <org.schabi.newpipe.views.NewPipeTextView
                             android:id="@+id/captionTextView"
+                            android:clickable="true"
+                            android:focusable="true"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginEnd="8dp"
@@ -488,6 +498,7 @@
 
                 <org.schabi.newpipe.views.ChaptersSeekBar
                     android:id="@+id/playbackSeekBar"
+                    android:foreground="?attr/focused_selector"
                     style="@style/Widget.AppCompat.SeekBar"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -510,6 +521,8 @@
 
                 <org.schabi.newpipe.views.NewPipeTextView
                     android:id="@+id/playbackLiveSync"
+                    android:clickable="true"
+                    android:focusable="true"
                     android:layout_width="wrap_content"
                     android:layout_height="match_parent"
                     android:background="?attr/selectableItemBackgroundBorderless"

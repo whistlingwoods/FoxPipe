@@ -28,6 +28,7 @@ import org.schabi.newpipe.fragments.OnScrollBelowItemsListener;
 import org.schabi.newpipe.info_list.InfoListAdapter;
 import org.schabi.newpipe.info_list.ItemViewMode;
 import org.schabi.newpipe.info_list.dialog.InfoItemDialog;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.OnClickGesture;
 import org.schabi.newpipe.util.StateSaver;
@@ -457,6 +458,18 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
                 infoListAdapter.showFooter(show);
             }
         });
+    }
+
+    @Override
+    public void handleResult(@NonNull final I result) {
+        super.handleResult(result);
+
+        // FlipPipe: first load (or search clearing focus when the
+        // keyboard hid) left D-pad focus nowhere; start on the first
+        // item instead. See KeyHelper.focusFirstItemIfUnfocused.
+        if (isResumed()) {
+            KeyHelper.focusFirstItemIfUnfocused(activity, itemsList);
+        }
     }
 
     @Override

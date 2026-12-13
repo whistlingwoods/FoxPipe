@@ -36,6 +36,7 @@ import org.schabi.newpipe.settings.SelectKioskFragment;
 import org.schabi.newpipe.settings.SelectPlaylistFragment;
 import org.schabi.newpipe.settings.SelectFeedGroupFragment;
 import org.schabi.newpipe.settings.tabs.AddTabDialog.ChooseTabListItem;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.ThemeHelper;
 
 import java.util.ArrayList;
@@ -47,6 +48,7 @@ public class ChooseTabsFragment extends Fragment {
 
     private final List<Tab> tabList = new ArrayList<>();
     private ChooseTabsFragment.SelectedTabsAdapter selectedTabsAdapter;
+    private RecyclerView listSelectedTabs;
 
     /*//////////////////////////////////////////////////////////////////////////
     // Lifecycle
@@ -75,7 +77,7 @@ public class ChooseTabsFragment extends Fragment {
 
         initButton(rootView);
 
-        final RecyclerView listSelectedTabs = rootView.findViewById(R.id.selectedTabs);
+        listSelectedTabs = rootView.findViewById(R.id.selectedTabs);
         listSelectedTabs.setLayoutManager(new LinearLayoutManager(requireContext()));
 
         final ItemTouchHelper itemTouchHelper = new ItemTouchHelper(getItemTouchCallback());
@@ -83,6 +85,8 @@ public class ChooseTabsFragment extends Fragment {
 
         selectedTabsAdapter = new SelectedTabsAdapter(requireContext(), itemTouchHelper);
         listSelectedTabs.setAdapter(selectedTabsAdapter);
+        // FlipPipe: start D-pad focus on the first tab, not nowhere.
+        KeyHelper.focusFirstItemIfUnfocused(getActivity(), listSelectedTabs);
     }
 
     @Override
@@ -127,7 +131,9 @@ public class ChooseTabsFragment extends Fragment {
     }
 
     private void restoreDefaults() {
-        new AlertDialog.Builder(requireContext())
+        // FlipPipe: focus Cancel, so Center cannot restore defaults
+        // by accident.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(requireContext())
                 .setTitle(R.string.restore_defaults)
                 .setMessage(R.string.restore_defaults_confirmation)
                 .setNegativeButton(R.string.cancel, null)
@@ -136,7 +142,7 @@ public class ChooseTabsFragment extends Fragment {
                     updateTabList();
                     selectedTabsAdapter.notifyDataSetChanged();
                 })
-                .show();
+                .show(), AlertDialog.BUTTON_NEGATIVE);
     }
 
     private void initButton(final View rootView) {
@@ -162,6 +168,41 @@ public class ChooseTabsFragment extends Fragment {
     private void addTab(final Tab tab) {
         tabList.add(tab);
         selectedTabsAdapter.notifyDataSetChanged();
+    }
+
+    // FlipPipe: keypad equivalents for the drag-handle reorder and
+    // swipe-to-delete below; Menu/* on a focused tab opens these.
+    private void moveTab(final int fromPosition, final int toPosition) {
+        if (fromPosition < 0 || toPosition < 0
+                || fromPosition >= tabList.size() || toPosition >= tabList.size()) {
+            return;
+        }
+        selectedTabsAdapter.swapItems(fromPosition, toPosition);
+    }
+
+    private void removeTab(final int position) {
+        if (position < 0 || position >= tabList.size()) {
+            return;
+        }
+        tabList.remove(position);
+        selectedTabsAdapter.notifyItemRemoved(position);
+
+        if (tabList.isEmpty()) {
+            tabList.add(Tab.Type.BLANK.getTab());
+            selectedTabsAdapter.notifyItemInserted(0);
+        }
+
+        // Keep D-pad focus in the list after the focused row goes away.
+        if (listSelectedTabs != null) {
+            listSelectedTabs.post(() -> {
+                final int focusPosition = Math.min(position, tabList.size() - 1);
+                final RecyclerView.ViewHolder holder =
+                        listSelectedTabs.findViewHolderForAdapterPosition(focusPosition);
+                if (holder != null) {
+                    holder.itemView.requestFocus();
+                }
+            });
+        }
     }
 
     private void addTab(final int tabId) {
@@ -317,14 +358,7 @@ public class ChooseTabsFragment extends Fragment {
             @Override
             public void onSwiped(@NonNull final RecyclerView.ViewHolder viewHolder,
                                  final int swipeDir) {
-                final int position = viewHolder.getBindingAdapterPosition();
-                tabList.remove(position);
-                selectedTabsAdapter.notifyItemRemoved(position);
-
-                if (tabList.isEmpty()) {
-                    tabList.add(Tab.Type.BLANK.getTab());
-                    selectedTabsAdapter.notifyItemInserted(0);
-                }
+                removeTab(viewHolder.getBindingAdapterPosition());
             }
         };
     }
@@ -375,6 +409,31 @@ public class ChooseTabsFragment extends Fragment {
                 tabNameView = itemView.findViewById(R.id.tabName);
                 tabIconView = itemView.findViewById(R.id.tabIcon);
                 handle = itemView.findViewById(R.id.handle);
+
+                // FlipPipe: Menu/* opens move/remove for the focused
+                // tab and Del removes it directly; reordering and
+                // deleting were touch-only.
+                itemView.setOnKeyListener((view, keyCode, event) -> {
+                    final boolean contextKey = KeyHelper.isContextKey(keyCode, event);
+                    if (!contextKey && !KeyHelper.isDeleteKey(keyCode, event)) {
+                        return false;
+                    }
+                    final int position = getBindingAdapterPosition();
+                    if (position == RecyclerView.NO_POSITION) {
+                        return false;
+                    }
+                    if (!contextKey) {
+                        removeTab(position);
+                        return true;
+                    }
+                    KeyHelper.showReorderPopup(view,
+                            position > 0,
+                            position < tabList.size() - 1,
+                            () -> moveTab(position, position - 1),
+                            () -> moveTab(position, position + 1),
+                            () -> removeTab(position));
+                    return true;
+                });
             }
 
             @SuppressLint("ClickableViewAccessibility")

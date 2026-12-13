@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android" android:enterFadeDuration="200" android:exitFadeDuration="200">
+    <!-- FlipPipe: D-pad focus must show even on the checked row; the
+         checked/pressed states alone are touch-only feedback. -->
+    <item android:drawable="@color/selected_background_color" android:state_focused="true" />
     <item android:drawable="@color/light_ripple_color" android:state_checked="true" android:state_pressed="true" />
     <item android:drawable="@color/light_ripple_color" android:state_pressed="true" />
     <item android:drawable="@color/light_selected_color" android:state_checked="true" />

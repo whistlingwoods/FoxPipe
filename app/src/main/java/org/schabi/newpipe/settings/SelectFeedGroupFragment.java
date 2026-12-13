@@ -25,6 +25,7 @@ import org.schabi.newpipe.R;
 import org.schabi.newpipe.database.AppDatabase;
 import org.schabi.newpipe.database.feed.model.FeedGroupEntity;
 import org.schabi.newpipe.error.ErrorUtil;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.ThemeHelper;
 
 import java.util.List;
@@ -123,6 +124,8 @@ public class SelectFeedGroupFragment extends DialogFragment {
             return;
         }
         recyclerView.setVisibility(View.VISIBLE);
+        // FlipPipe: D-pad focus starts on the first item.
+        KeyHelper.focusFirstItem(recyclerView);
 
     }
 

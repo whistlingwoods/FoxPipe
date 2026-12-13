@@ -1,9 +1,11 @@
 package org.schabi.newpipe.settings;
 
 import android.content.Context;
+import android.media.AudioManager;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.Log;
+import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -35,7 +37,7 @@ import org.schabi.newpipe.settings.preferencesearch.PreferenceSearchItem;
 import org.schabi.newpipe.settings.preferencesearch.PreferenceSearchResultHighlighter;
 import org.schabi.newpipe.settings.preferencesearch.PreferenceSearchResultListener;
 import org.schabi.newpipe.settings.preferencesearch.PreferenceSearcher;
-import org.schabi.newpipe.util.DeviceUtils;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.ReleaseVersionUtil;
 import org.schabi.newpipe.util.ThemeHelper;
 import org.schabi.newpipe.views.FocusOverlayView;
@@ -90,6 +92,8 @@ public class SettingsActivity extends AppCompatActivity implements
         setTheme(ThemeHelper.getSettingsThemeStyle(this));
 
         super.onCreate(savedInstanceBundle);
+        // FlipPipe: volume keys always drive the music stream here.
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);
         Bridge.restoreInstanceState(this, savedInstanceBundle);
         final boolean restored = savedInstanceBundle != null;
 
@@ -114,9 +118,10 @@ public class SettingsActivity extends AppCompatActivity implements
                     .commit();
         }
 
-        if (DeviceUtils.isTv(this)) {
-            FocusOverlayView.setupFocusObserver(this);
-        }
+        // FlipPipe: the focus overlay was TV-only upstream; a flip phone
+        // is D-pad-only too, so it runs everywhere (it only draws while
+        // not in touch mode).
+        FocusOverlayView.setupFocusObserver(this);
     }
 
     @Override
@@ -218,6 +223,10 @@ public class SettingsActivity extends AppCompatActivity implements
         searchContainer.findViewById(R.id.toolbar_search_clear)
                 .setOnClickListener(ev -> resetSearchText());
 
+        // FlipPipe: Center on the focused field summons the keypad IME
+        // again after navigating down to the results.
+        searchEditText.setOnClickListener(ev -> showSearchKeyboard());
+
         ensureSearchRepresentsApplicationState();
 
         // Build search configuration using SettingsResourceRegistry
@@ -260,6 +269,22 @@ public class SettingsActivity extends AppCompatActivity implements
      * Some features are e.g. only available for debug builds, these should not
      * be found when searching inside a release.
      */
+    // FlipPipe: a flip phone keypad counts as a hardware keyboard, so
+    // implicit soft-IME shows are suppressed and T9 never activates;
+    // post until attached, focus the field, and force the show.
+    private void showSearchKeyboard() {
+        searchEditText.post(() -> {
+            searchEditText.requestFocus();
+            final android.view.inputmethod.InputMethodManager imm =
+                    (android.view.inputmethod.InputMethodManager)
+                            getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null) {
+                imm.showSoftInput(searchEditText,
+                        android.view.inputmethod.InputMethodManager.SHOW_FORCED);
+            }
+        });
+    }
+
     private void ensureSearchRepresentsApplicationState() {
         // Check if the update settings are available
         if (!ReleaseVersionUtil.INSTANCE.isReleaseApk()) {
@@ -315,7 +340,9 @@ public class SettingsActivity extends AppCompatActivity implements
                     .addToBackStack(PreferenceSearchFragment.NAME)
                     .commit();
 
-            keyboardController.show();
+            // FlipPipe: the field must hold focus or keypad input goes
+            // to whatever settings row had it before search opened.
+            showSearchKeyboard();
         } else if (searchFragment != null) {
             hideSearchFragment();
             getSupportFragmentManager()
@@ -392,4 +419,13 @@ public class SettingsActivity extends AppCompatActivity implements
     }
 
     //endregion
+
+    @Override
+    public boolean onKeyDown(final int keyCode, final KeyEvent event) {
+        // FlipPipe: keypad transport keeps controlling playback here.
+        if (KeyHelper.dispatchTransportKey(this, keyCode, event)) {
+            return true;
+        }
+        return super.onKeyDown(keyCode, event);
+    }
 }

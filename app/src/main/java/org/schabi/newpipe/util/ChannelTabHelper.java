@@ -132,7 +132,14 @@ public final class ChannelTabHelper {
         final Set<String> enabledTabs = sharedPreferences.getStringSet(
                 context.getString(R.string.show_channel_tabs_key), null);
         if (enabledTabs == null) {
-            return true; // default to true
+            // FlipPipe: unset means the music-first tabs only, matching
+            // the settings default; eleven tabs is a long D-pad walk.
+            return key == R.string.show_channel_tabs_videos
+                    || key == R.string.show_channel_tabs_tracks
+                    || key == R.string.show_channel_tabs_playlists
+                    || key == R.string.show_channel_tabs_albums
+                    || key == R.string.show_channel_tabs_podcasts
+                    || key == R.string.show_channel_tabs_about;
         } else {
             return enabledTabs.contains(context.getString(key));
         }
@@ -164,7 +171,10 @@ public final class ChannelTabHelper {
         final Set<String> enabledTabs = sharedPreferences.getStringSet(
                 context.getString(R.string.feed_fetch_channel_tabs_key), null);
         if (enabledTabs == null) {
-            return true; // default to true
+            // FlipPipe: unset means videos + tracks only, matching the
+            // settings default; every extra tab is a request per channel.
+            return key == R.string.fetch_channel_tabs_videos
+                    || key == R.string.fetch_channel_tabs_tracks;
         } else {
             return enabledTabs.contains(context.getString(key));
         }

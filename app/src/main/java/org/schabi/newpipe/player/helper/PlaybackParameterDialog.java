@@ -235,6 +235,9 @@ public class PlaybackParameterDialog extends DialogFragment {
                 this::onPitchPercentSliderUpdated);
 
         // Pitch - Semitone
+        // FlipPipe: D-pad left/right moves one semitone, like the
+        // flat/sharp step buttons beside the slider.
+        binding.pitchSemitoneSeekbar.setKeyProgressIncrement(1);
         binding.pitchSemitoneSeekbar.setOnSeekBarChangeListener(
                 getTempoOrPitchSeekbarChangeListener(
                         SEMITONE_STRATEGY,
@@ -275,6 +278,11 @@ public class PlaybackParameterDialog extends DialogFragment {
 
         // PitchControlMode has to be initialized at the end because it requires the unhookCheckbox
         changePitchControlMode(isCurrentPitchControlModeSemitone());
+
+        // FlipPipe: open with D-pad focus on the tempo slider, so
+        // left/right adjusts speed straight away instead of landing
+        // on a dialog button.
+        binding.getRoot().post(() -> binding.tempoSeekbar.requestFocus());
     }
 
     // -- General formatting --
@@ -430,6 +438,17 @@ public class PlaybackParameterDialog extends DialogFragment {
 
         binding.pitchPercentStepUp.setText(getStepUpPercentString(newStepSize));
         binding.pitchPercentStepDown.setText(getStepDownPercentString(newStepSize));
+
+        // FlipPipe: D-pad left/right on the tempo/pitch sliders steps
+        // by the selected step size, like the step buttons, instead of
+        // SeekBar's default max/20 jump. The quadratic scale makes the
+        // exact value change depend on position; this is the progress
+        // delta of one step at the 1.00x centre.
+        final int keyIncrement = Math.max(1,
+                QUADRATIC_STRATEGY.progressOf(DEFAULT_TEMPO + newStepSize)
+                        - QUADRATIC_STRATEGY.progressOf(DEFAULT_TEMPO));
+        binding.tempoSeekbar.setKeyProgressIncrement(keyIncrement);
+        binding.pitchPercentSeekbar.setKeyProgressIncrement(keyIncrement);
     }
 
     private double getCurrentStepSize() {

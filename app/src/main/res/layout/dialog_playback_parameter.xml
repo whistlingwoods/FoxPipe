@@ -36,6 +36,7 @@
 
             <org.schabi.newpipe.views.NewPipeTextView
                 android:id="@+id/tempoStepDown"
+                android:foreground="?attr/focused_selector"
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent"
                 android:layout_alignParentStart="true"
@@ -97,6 +98,7 @@
 
                 <androidx.appcompat.widget.AppCompatSeekBar
                     android:id="@+id/tempoSeekbar"
+                    android:foreground="?attr/focused_selector"
                     style="@style/Widget.AppCompat.SeekBar"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -107,6 +109,7 @@
 
             <org.schabi.newpipe.views.NewPipeTextView
                 android:id="@+id/tempoStepUp"
+                android:foreground="?attr/focused_selector"
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent"
                 android:layout_alignParentEnd="true"
@@ -147,6 +150,7 @@
 
         <ImageView
             android:id="@+id/pitchToogleControlModes"
+            android:foreground="?attr/focused_selector"
             android:layout_width="22dp"
             android:layout_height="22dp"
             android:layout_below="@id/separatorPitch"
@@ -169,6 +173,7 @@
 
             <org.schabi.newpipe.views.NewPipeTextView
                 android:id="@+id/pitchControlModePercent"
+                android:foreground="?attr/focused_selector"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
@@ -181,6 +186,7 @@
 
             <org.schabi.newpipe.views.NewPipeTextView
                 android:id="@+id/pitchControlModeSemitone"
+                android:foreground="?attr/focused_selector"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
@@ -208,6 +214,7 @@
 
                 <org.schabi.newpipe.views.NewPipeTextView
                     android:id="@+id/pitchPercentStepDown"
+                    android:foreground="?attr/focused_selector"
                     android:layout_width="wrap_content"
                     android:layout_height="match_parent"
                     android:layout_alignParentStart="true"
@@ -270,6 +277,7 @@
 
                     <androidx.appcompat.widget.AppCompatSeekBar
                         android:id="@+id/pitchPercentSeekbar"
+                        android:foreground="?attr/focused_selector"
                         style="@style/Widget.AppCompat.SeekBar"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -280,6 +288,7 @@
 
                 <org.schabi.newpipe.views.NewPipeTextView
                     android:id="@+id/pitchPercentStepUp"
+                    android:foreground="?attr/focused_selector"
                     android:layout_width="wrap_content"
                     android:layout_height="match_parent"
                     android:layout_alignParentEnd="true"
@@ -305,6 +314,7 @@
 
                 <org.schabi.newpipe.views.NewPipeTextView
                     android:id="@+id/pitchSemitoneStepDown"
+                    android:foreground="?attr/focused_selector"
                     android:layout_width="24dp"
                     android:layout_height="match_parent"
                     android:layout_alignParentStart="true"
@@ -364,6 +374,7 @@
 
                     <androidx.appcompat.widget.AppCompatSeekBar
                         android:id="@+id/pitchSemitoneSeekbar"
+                        android:foreground="?attr/focused_selector"
                         style="@style/Widget.AppCompat.SeekBar"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -375,6 +386,7 @@
 
                 <org.schabi.newpipe.views.NewPipeTextView
                     android:id="@+id/pitchSemitoneStepUp"
+                    android:foreground="?attr/focused_selector"
                     android:layout_width="24dp"
                     android:layout_height="match_parent"
                     android:layout_alignParentEnd="true"
@@ -423,6 +435,7 @@
 
             <org.schabi.newpipe.views.NewPipeTextView
                 android:id="@+id/stepSizeOnePercent"
+                android:foreground="?attr/focused_selector"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
@@ -435,6 +448,7 @@
 
             <org.schabi.newpipe.views.NewPipeTextView
                 android:id="@+id/stepSizeFivePercent"
+                android:foreground="?attr/focused_selector"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
@@ -447,6 +461,7 @@
 
             <org.schabi.newpipe.views.NewPipeTextView
                 android:id="@+id/stepSizeTenPercent"
+                android:foreground="?attr/focused_selector"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
@@ -459,6 +474,7 @@
 
             <org.schabi.newpipe.views.NewPipeTextView
                 android:id="@+id/stepSizeTwentyFivePercent"
+                android:foreground="?attr/focused_selector"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
@@ -471,6 +487,7 @@
 
             <org.schabi.newpipe.views.NewPipeTextView
                 android:id="@+id/stepSizeOneHundredPercent"
+                android:foreground="?attr/focused_selector"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
@@ -502,6 +519,7 @@
 
             <CheckBox
                 android:id="@+id/unhookCheckbox"
+                android:foreground="?attr/focused_selector"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:checked="false"
@@ -511,6 +529,7 @@
 
             <CheckBox
                 android:id="@+id/skipSilenceCheckbox"
+                android:foreground="?attr/focused_selector"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:checked="false"

@@ -175,6 +175,21 @@ public class LocalItemListAdapter extends RecyclerView.Adapter<RecyclerView.View
         return true;
     }
 
+    /**
+     * FlipPipe: move an item by its index in {@link #getItemsList()},
+     * accounting for the optional header. Key-driven reordering uses
+     * this; drag reordering passes adapter positions to
+     * {@link #swapItems(int, int)} directly.
+     *
+     * @param fromListIndex index in the items list to move from
+     * @param toListIndex   index in the items list to move to
+     * @return true if the item was moved
+     */
+    public boolean moveItem(final int fromListIndex, final int toListIndex) {
+        final int headerOffset = hasHeader() ? 1 : 0;
+        return swapItems(fromListIndex + headerOffset, toListIndex + headerOffset);
+    }
+
     public void clearStreamItemList() {
         if (localItems.isEmpty()) {
             return;

@@ -5,6 +5,7 @@
 
 package net.newpipe.app.screen.about
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -20,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -33,6 +35,7 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.random.Random
 import net.newpipe.app.composable.about.LibraryListItem
+import net.newpipe.app.composable.focusHighlight
 import net.newpipe.app.model.Library
 import net.newpipe.app.model.License
 import net.newpipe.app.platform.ShareHandler
@@ -101,10 +104,13 @@ fun LicensePageContent(
                     style = MaterialTheme.typography.bodyMedium
                 )
 
+                val interactionSource = remember { MutableInteractionSource() }
                 TextButton(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .wrapContentWidth(Alignment.End),
+                        .wrapContentWidth(Alignment.End)
+                        .focusHighlight(interactionSource),
+                    interactionSource = interactionSource,
                     onClick = {
                         licenseToShow = License(
                             name = "NewPipe",

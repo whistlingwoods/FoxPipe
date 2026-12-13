@@ -23,6 +23,7 @@
 
     <Button
         android:id="@+id/confirm_button"
+        android:foreground="?attr/focused_selector"
         style="?buttonBarButtonStyle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

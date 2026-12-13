@@ -20,6 +20,7 @@
 
     <org.schabi.newpipe.views.NewPipeEditText
         android:id="@+id/file_name"
+        android:foreground="?attr/focused_selector"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_below="@+id/file_name_text_view"
@@ -42,6 +43,7 @@
 
         <RadioButton
             android:id="@+id/video_button"
+            android:foreground="?attr/focused_selector"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:checked="true"
@@ -49,12 +51,14 @@
 
         <RadioButton
             android:id="@+id/audio_button"
+            android:foreground="?attr/focused_selector"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/audio" />
 
         <RadioButton
             android:id="@+id/subtitle_button"
+            android:foreground="?attr/focused_selector"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/caption_setting_title" />
@@ -62,6 +66,7 @@
 
     <Spinner
         android:id="@+id/quality_spinner"
+        android:foreground="?attr/focused_selector"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_below="@+id/video_audio_group"
@@ -73,6 +78,7 @@
 
     <Spinner
         android:id="@+id/audio_track_spinner"
+        android:foreground="?attr/focused_selector"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_below="@+id/quality_spinner"
@@ -84,6 +90,7 @@
 
     <Spinner
         android:id="@+id/audio_stream_spinner"
+        android:foreground="?attr/focused_selector"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_below="@+id/audio_track_spinner"
@@ -136,6 +143,7 @@
 
         <SeekBar
             android:id="@+id/threads"
+            android:foreground="?attr/focused_selector"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:max="31"

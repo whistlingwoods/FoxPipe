@@ -20,6 +20,7 @@ import org.schabi.newpipe.local.feed.notifications.NotificationHelper
 import org.schabi.newpipe.local.feed.notifications.NotificationWorker
 import org.schabi.newpipe.local.feed.notifications.ScheduleOptions
 import org.schabi.newpipe.local.subscription.SubscriptionManager
+import org.schabi.newpipe.util.KeyHelper
 
 class NotificationsSettingsFragment : BasePreferenceFragment(), OnSharedPreferenceChangeListener {
 
@@ -83,6 +84,8 @@ class NotificationsSettingsFragment : BasePreferenceFragment(), OnSharedPreferen
                         NotificationHelper.openNewPipeSystemNotificationSettings(it.context)
                     }
                     setActionTextColor(Color.YELLOW)
+                    // FlipPipe: D-pad focus lands on the Settings action.
+                    KeyHelper.focusSnackbarAction(this)
                     addCallback(object : Snackbar.Callback() {
                         override fun onDismissed(transientBottomBar: Snackbar, event: Int) {
                             super.onDismissed(transientBottomBar, event)

@@ -92,6 +92,24 @@ public enum StreamDialogDefaultEntry {
     }),
 
     /**
+     * FlipPipe: key-driven reordering equivalent of dragging the item
+     * up in its list. Only added by fragments whose lists can reorder.
+     */
+    MOVE_UP(R.string.move_up, (fragment, item) -> {
+        throw new UnsupportedOperationException("This needs to be implemented manually "
+                + "by using InfoItemDialog.Builder.setAction()");
+    }),
+
+    /**
+     * FlipPipe: key-driven reordering equivalent of dragging the item
+     * down in its list. Only added by fragments whose lists can reorder.
+     */
+    MOVE_DOWN(R.string.move_down, (fragment, item) -> {
+        throw new UnsupportedOperationException("This needs to be implemented manually "
+                + "by using InfoItemDialog.Builder.setAction()");
+    }),
+
+    /**
      * Opens a {@link PlaylistDialog} to either append the stream to a playlist
      * or create a new playlist if there are no local playlists.
      */

@@ -22,6 +22,7 @@ import org.schabi.newpipe.databinding.DialogFeedGroupReorderBinding
 import org.schabi.newpipe.local.subscription.dialog.FeedGroupReorderDialogViewModel.DialogEvent.ProcessingEvent
 import org.schabi.newpipe.local.subscription.dialog.FeedGroupReorderDialogViewModel.DialogEvent.SuccessEvent
 import org.schabi.newpipe.local.subscription.item.FeedGroupReorderItem
+import org.schabi.newpipe.util.KeyHelper
 import org.schabi.newpipe.util.ThemeHelper
 
 class FeedGroupReorderDialog : DialogFragment() {
@@ -89,7 +90,43 @@ class FeedGroupReorderDialog : DialogFragment() {
             groupList = list.sortedBy { groupOrderedIdList.indexOf(it.uid) }
         }
 
-        groupAdapter.update(groupList.map { FeedGroupReorderItem(it, itemTouchHelper) })
+        groupAdapter.update(
+            groupList.map {
+                FeedGroupReorderItem(it, itemTouchHelper) { view, position ->
+                    showReorderPopup(view, position)
+                }
+            }
+        )
+
+        // FlipPipe: start D-pad focus on the first group instead of
+        // nowhere; only when nothing in the list holds focus yet, so
+        // a later re-emission never steals it mid-walk.
+        if (_binding != null && binding.feedGroupsList.findFocus() == null) {
+            KeyHelper.focusFirstItem(binding.feedGroupsList)
+        }
+    }
+
+    // FlipPipe: Menu/* move up/down, the keypad equivalent of the
+    // drag handle. Same swap + notify as the drag callback.
+    private fun showReorderPopup(view: View, position: Int) {
+        KeyHelper.showReorderPopup(
+            view,
+            position > 0,
+            position < groupOrderedIdList.size - 1,
+            { moveGroup(position, position - 1) },
+            { moveGroup(position, position + 1) },
+            null
+        )
+    }
+
+    private fun moveGroup(fromPosition: Int, toPosition: Int) {
+        if (fromPosition !in groupOrderedIdList.indices ||
+            toPosition !in groupOrderedIdList.indices
+        ) {
+            return
+        }
+        Collections.swap(groupOrderedIdList, fromPosition, toPosition)
+        groupAdapter.notifyItemMoved(fromPosition, toPosition)
     }
 
     private fun disableInput() {

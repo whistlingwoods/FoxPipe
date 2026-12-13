@@ -16,6 +16,7 @@ import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import com.grack.nanojson.JsonObject
 import com.grack.nanojson.JsonParser
 import com.grack.nanojson.JsonParserException
 import java.io.IOException
@@ -89,10 +90,10 @@ class NewVersionWorker(
 
     @Throws(IOException::class, ReCaptchaException::class)
     private fun checkNewVersion() {
-        // Check if the current apk is a github one or not.
-        if (!ReleaseVersionUtil.isReleaseApk) {
-            return
-        }
+        // FlipPipe: upstream gated this on the NewPipe release signing
+        // certificate, which a FlipPipe build can never carry, so the
+        // check silently did nothing. FlipPipe releases are published
+        // on GitHub instead; see handleResponse.
 
         if (!inputData.getBoolean(IS_MANUAL, false)) {
             val prefs = PreferenceManager.getDefaultSharedPreferences(applicationContext)
@@ -104,8 +105,8 @@ class NewVersionWorker(
             }
         }
 
-        // Make a network request to get latest NewPipe data.
-        val response = DownloaderImpl.getInstance().get(NEWPIPE_API_URL)
+        // Make a network request to get the latest FlipPipe release.
+        val response = DownloaderImpl.getInstance().get(FLIPPIPE_RELEASES_API_URL)
         handleResponse(response)
     }
 
@@ -124,21 +125,24 @@ class NewVersionWorker(
             }
         }
 
-        // Parse the json from the response.
+        // Parse the GitHub release json: tag_name is "v<version>" and
+        // the FlipPipe version code is major*10000 + minor*100 + patch.
         try {
-            val newpipeVersionInfo = JsonParser.`object`()
-                .from(response.responseBody()).getObject("flavors")
-                .getObject("newpipe")
-
-            val versionName = newpipeVersionInfo.getString("version")
-            val versionCode = newpipeVersionInfo.getInt("version_code")
-            val apkLocationUrl = newpipeVersionInfo.getString("apk")
+            val release = JsonParser.`object`().from(response.responseBody())
+            val versionName = release.getString("tag_name").removePrefix("v")
+            val parts = versionName.split(".").map { it.toIntOrNull() ?: 0 }
+            val versionCode = (parts.getOrElse(0) { 0 } * 10000) +
+                (parts.getOrElse(1) { 0 } * 100) + parts.getOrElse(2) { 0 }
+            val apkLocationUrl = release.getArray("assets")
+                .filterIsInstance<JsonObject>()
+                .firstOrNull { it.getString("name").endsWith(".apk") }
+                ?.getString("browser_download_url")
             compareAppVersionAndShowNotification(versionName, apkLocationUrl, versionCode)
         } catch (e: JsonParserException) {
-            // Most likely something is wrong in data received from NEWPIPE_API_URL.
-            // Do not alarm user and fail silently.
+            // Most likely something is wrong in data received from the
+            // releases API. Do not alarm user and fail silently.
             if (DEBUG) {
-                Log.w(TAG, "Could not get NewPipe API: invalid json", e)
+                Log.w(TAG, "Could not get FlipPipe releases: invalid json", e)
             }
         }
     }
@@ -148,7 +152,7 @@ class NewVersionWorker(
             checkNewVersion()
             Result.success()
         } catch (e: IOException) {
-            Log.w(TAG, "Could not fetch NewPipe API: probably network problem", e)
+            Log.w(TAG, "Could not fetch FlipPipe releases: probably network problem", e)
             Result.failure()
         } catch (e: ReCaptchaException) {
             Log.e(TAG, "ReCaptchaException should never happen here.", e)
@@ -159,18 +163,18 @@ class NewVersionWorker(
     companion object {
         private val DEBUG = MainActivity.DEBUG
         private val TAG = NewVersionWorker::class.java.simpleName
-        private const val NEWPIPE_API_URL = "https://newpipe.net/api/data.json"
+        private const val FLIPPIPE_RELEASES_API_URL =
+            "https://api.github.com/repos/Kaleaon/FlipPipe/releases/latest"
         private const val IS_MANUAL = "isManual"
 
         /**
          * Start a new worker which checks if all conditions for performing a version check are met,
-         * fetches the API endpoint [.NEWPIPE_API_URL] containing info about the latest NewPipe
-         * version and displays a notification about an available update if one is available.
+         * fetches the API endpoint [.FLIPPIPE_RELEASES_API_URL] containing info about the latest
+         * FlipPipe version and displays a notification about an available update if one is
+         * available.
          * <br></br>
          * Following conditions need to be met, before data is requested from the server:
          *
-         *  *  The app is signed with the correct signing key (by TeamNewPipe / schabi).
-         * If the signing key differs from the one used upstream, the update cannot be installed.
          *  * The user enabled searching for and notifying about updates in the settings.
          *  * The app did not recently check for updates.
          * We do not want to make unnecessary connections and DOS our servers.

@@ -6,7 +6,9 @@
 package net.newpipe.app
 
 object Constants {
-    const val URL_GITHUB = "https://github.com/TeamNewPipe/NewPipe"
+    // FlipPipe: contribution link goes to the fork; donation, website,
+    // FAQ and privacy stay upstream NewPipe (attribution).
+    const val URL_GITHUB = "https://github.com/Kaleaon/FlipPipe"
     const val URL_DONATION = "https://newpipe.net/donate/"
     const val URL_WEBSITE = "https://newpipe.net/"
     const val URL_PRIVACY = "https://newpipe.net/legal/privacy/"

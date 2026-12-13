@@ -9,6 +9,7 @@
     android:layout_marginRight="5dp"
     android:layout_marginBottom="3dp"
     android:focusable="true"
+    android:foreground="?attr/focused_selector"
     android:minHeight="?listPreferredItemHeightSmall"
     android:orientation="horizontal"
     app:cardCornerRadius="5dp"

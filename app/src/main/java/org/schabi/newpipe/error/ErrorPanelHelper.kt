@@ -117,6 +117,16 @@ class ErrorPanelHelper(
 
     private fun setRootVisible() {
         errorPanelRoot.animate(true, 300)
+        // FlipPipe: the panel replaces the (now hidden) content, so
+        // D-pad focus would be lost and Retry unreachable without
+        // hunting. Land focus on the primary recovery action.
+        val target = when {
+            errorRetryButton.isVisible -> errorRetryButton
+            errorActionButton.isVisible -> errorActionButton
+            errorOpenInBrowserButton.isVisible -> errorOpenInBrowserButton
+            else -> null
+        }
+        target?.post { target.requestFocus() }
     }
 
     fun hide() {

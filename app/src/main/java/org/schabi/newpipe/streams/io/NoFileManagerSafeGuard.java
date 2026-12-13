@@ -9,6 +9,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.appcompat.app.AlertDialog;
 
 import org.schabi.newpipe.R;
+import org.schabi.newpipe.util.KeyHelper;
 
 /**
  * Helper for when no file-manager/activity was found.
@@ -39,11 +40,11 @@ public final class NoFileManagerSafeGuard {
         }
 
 
-        new AlertDialog.Builder(context)
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(context)
                 .setTitle(R.string.no_app_to_open_intent)
                 .setMessage(message)
                 .setPositiveButton(R.string.ok, null)
-                .show();
+                .show(), AlertDialog.BUTTON_POSITIVE);
     }
 
     /**

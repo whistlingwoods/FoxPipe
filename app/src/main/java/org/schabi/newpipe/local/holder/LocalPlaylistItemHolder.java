@@ -8,6 +8,7 @@ import org.schabi.newpipe.database.playlist.PlaylistDuplicatesEntry;
 import org.schabi.newpipe.database.playlist.PlaylistMetadataEntry;
 import org.schabi.newpipe.local.LocalItemBuilder;
 import org.schabi.newpipe.local.history.HistoryRecordManager;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.image.CoilHelper;
 
@@ -16,6 +17,8 @@ import java.time.format.DateTimeFormatter;
 public class LocalPlaylistItemHolder extends PlaylistItemHolder {
 
     private static final float GRAYED_OUT_ALPHA = 0.6f;
+
+    private PlaylistMetadataEntry boundItem;
 
     public LocalPlaylistItemHolder(final LocalItemBuilder infoItemBuilder, final ViewGroup parent) {
         super(infoItemBuilder, parent);
@@ -33,6 +36,7 @@ public class LocalPlaylistItemHolder extends PlaylistItemHolder {
         if (!(localItem instanceof PlaylistMetadataEntry item)) {
             return;
         }
+        boundItem = item;
 
         itemTitleView.setText(item.getOrderingName());
         itemStreamCountView.setText(Localization.localizeStreamCountMini(
@@ -49,5 +53,18 @@ public class LocalPlaylistItemHolder extends PlaylistItemHolder {
         }
 
         super.updateFromItem(localItem, historyRecordManager, dateTimeFormatter);
+    }
+
+    @Override
+    protected boolean onDeleteKey() {
+        return boundItem != null && itemBuilder.getOnItemSelectedListener() != null
+                && itemBuilder.getOnItemSelectedListener().delete(boundItem);
+    }
+
+    @Override
+    protected boolean onSoftKey(final boolean left) {
+        // FlipPipe: soft keys enqueue the whole local playlist.
+        return KeyHelper.enqueueLocalPlaylistOnSoftKey(itemView.getContext(),
+                boundItem == null ? -1 : boundItem.getUid(), left);
     }
 }

@@ -141,7 +141,7 @@ public final class PermissionHelper {
                                 appNameItalic,
                                 permissionNameItalic
                         );
-                new AlertDialog.Builder(context)
+                KeyHelper.focusDialogButton(new AlertDialog.Builder(context)
                         .setTitle(title)
                         .setMessage(Html.fromHtml(message, Html.FROM_HTML_MODE_COMPACT))
                         .setPositiveButton("OK", (dialog, which) -> {
@@ -154,7 +154,7 @@ public final class PermissionHelper {
                             }
                         })
                         .setCancelable(true)
-                        .show();
+                        .show(), AlertDialog.BUTTON_POSITIVE);
                 return false;
             }
 

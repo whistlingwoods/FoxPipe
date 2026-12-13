@@ -48,6 +48,7 @@ import org.schabi.newpipe.local.subscription.SubscriptionManager;
 import org.schabi.newpipe.util.ChannelTabHelper;
 import org.schabi.newpipe.util.Constants;
 import org.schabi.newpipe.util.ExtractorHelper;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.StateSaver;
@@ -97,6 +98,13 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
     private FragmentChannelBinding binding;
     private TabAdapter tabAdapter;
 
+    // FlipPipe: fixed id for the play-channel menu item; activity
+    // items use R.id values, so this cannot collide with them.
+    private static final int MENU_PLAY_CHANNEL_BACKGROUND = 1001;
+    private static final int MENU_ENQUEUE_CHANNEL = 1002;
+    private static final int MENU_SHUFFLE_CHANNEL = 1003;
+    private static final int MENU_ENQUEUE_NEXT_CHANNEL = 1004;
+
     private MenuItem menuRssButton;
     private MenuItem menuNotifyButton;
     private SubscriptionEntity channelSubscription;
@@ -143,6 +151,33 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
                                          @NonNull final MenuInflater inflater) {
                     inflater.inflate(R.menu.menu_channel, menu);
 
+                    // FlipPipe: play the channel's latest streams as a
+                    // background queue, like Play All on a playlist;
+                    // a channel could only be opened one stream at a
+                    // time from its own page before.
+                    menu.add(0, MENU_PLAY_CHANNEL_BACKGROUND, 0,
+                                    R.string.channel_play_all_background)
+                            .setIcon(R.drawable.ic_playlist_play)
+                            .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+                    // FlipPipe: or append the channel's latest streams
+                    // to the current queue instead of replacing it.
+                    menu.add(0, MENU_ENQUEUE_CHANNEL, 1,
+                                    R.string.channel_enqueue_all)
+                            .setIcon(R.drawable.ic_playlist_add)
+                            .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+                    // FlipPipe: or insert the channel's latest
+                    // streams right after the current track.
+                    menu.add(0, MENU_ENQUEUE_NEXT_CHANNEL, 2,
+                                    R.string.channel_enqueue_next)
+                            .setIcon(R.drawable.ic_playlist_add)
+                            .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+                    // FlipPipe: or shuffle-play the channel's latest
+                    // streams, like 9 on a play button.
+                    menu.add(0, MENU_SHUFFLE_CHANNEL, 3,
+                                    R.string.channel_shuffle_background)
+                            .setIcon(R.drawable.ic_shuffle)
+                            .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+
                     if (DEBUG) {
                         Log.d(TAG, "onCreateOptionsMenu() called with: "
                                 + "menu = [" + menu + "], inflater = [" + inflater + "]");
@@ -165,6 +200,18 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
                         final boolean value = !item.isChecked();
                         item.setEnabled(false);
                         setNotify(value);
+                    } else if (itemId == MENU_PLAY_CHANNEL_BACKGROUND) {
+                        KeyHelper.playChannelInBackground(requireContext(),
+                                serviceId, url);
+                    } else if (itemId == MENU_ENQUEUE_CHANNEL) {
+                        KeyHelper.enqueueChannel(requireContext(),
+                                serviceId, url);
+                    } else if (itemId == MENU_ENQUEUE_NEXT_CHANNEL) {
+                        KeyHelper.enqueueChannelNext(requireContext(),
+                                serviceId, url);
+                    } else if (itemId == MENU_SHUFFLE_CHANNEL) {
+                        KeyHelper.shuffleChannelInBackground(requireContext(),
+                                serviceId, url);
                     } else if (itemId == R.id.action_settings) {
                         NavigationHelper.openSettings(requireContext());
                     } else if (itemId == R.id.menu_item_rss) {
@@ -450,10 +497,13 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
      * Show a snackbar with the option to enable notifications on new streams for this channel.
      */
     private void showNotifySnackbar() {
-        Snackbar.make(binding.getRoot(), R.string.you_successfully_subscribed, Snackbar.LENGTH_LONG)
+        final Snackbar snackbar = Snackbar.make(binding.getRoot(),
+                R.string.you_successfully_subscribed, Snackbar.LENGTH_LONG)
                 .setAction(R.string.get_notified, v -> setNotify(true))
-                .setActionTextColor(Color.YELLOW)
-                .show();
+                .setActionTextColor(Color.YELLOW);
+        // FlipPipe: D-pad focus lands on the Get notified action.
+        KeyHelper.focusSnackbarAction(snackbar);
+        snackbar.show();
     }
 
 
@@ -493,6 +543,8 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
         for (int i = 0; i < tabAdapter.getCount(); i++) {
             binding.tabLayout.getTabAt(i).setText(tabAdapter.getItemTitle(i));
         }
+        // FlipPipe: channel tabs must show D-pad focus.
+        ThemeHelper.applyTabKeyFocus(binding.tabLayout);
 
         // Restore previously selected tab
         final TabLayout.Tab ltab = binding.tabLayout.getTabAt(lastTab);

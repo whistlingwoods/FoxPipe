@@ -4,12 +4,15 @@ import static org.schabi.newpipe.QueueItemMenuUtil.openPopupMenu;
 import static org.schabi.newpipe.player.helper.PlayerHelper.formatSpeed;
 
 import android.content.ComponentName;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.ServiceConnection;
+import android.media.AudioManager;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.provider.Settings;
 import android.util.Log;
+import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.SubMenu;
@@ -18,8 +21,10 @@ import android.view.ViewGroup;
 import android.widget.ImageButton;
 import android.widget.SeekBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -35,6 +40,7 @@ import org.schabi.newpipe.fragments.OnScrollBelowItemsListener;
 import org.schabi.newpipe.local.dialog.PlaylistDialog;
 import org.schabi.newpipe.player.event.PlayerEventListener;
 import org.schabi.newpipe.player.helper.PlaybackParameterDialog;
+import org.schabi.newpipe.player.helper.PlayerHelper;
 import org.schabi.newpipe.player.mediaitem.MediaItemTag;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.PlayQueueAdapter;
@@ -42,11 +48,13 @@ import org.schabi.newpipe.player.playqueue.PlayQueueItem;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemBuilder;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemHolder;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemTouchCallback;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.PermissionHelper;
 import org.schabi.newpipe.util.ServiceHelper;
 import org.schabi.newpipe.util.ThemeHelper;
+import org.schabi.newpipe.views.FocusOverlayView;
 
 import java.util.List;
 import java.util.Optional;
@@ -92,10 +100,14 @@ public final class PlayQueueActivity extends AppCompatActivity
     @Override
     protected void onCreate(final Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // FlipPipe: volume keys always drive the music stream here.
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);
         ThemeHelper.setTheme(this, ServiceHelper.getSelectedServiceId(this));
 
         queueControlBinding = ActivityPlayerQueueControlBinding.inflate(getLayoutInflater());
         setContentView(queueControlBinding.getRoot());
+        // FlipPipe: visible D-pad focus on the queue screen, as elsewhere.
+        FocusOverlayView.setupFocusObserver(this);
 
         setSupportActionBar(queueControlBinding.toolbar);
         if (getSupportActionBar() != null) {
@@ -142,6 +154,21 @@ public final class PlayQueueActivity extends AppCompatActivity
         } else if (itemId == R.id.action_settings) {
             NavigationHelper.openSettings(this);
             return true;
+        } else if (itemId == R.id.action_clear_queue) {
+            openClearQueueDialog();
+            return true;
+        } else if (itemId == R.id.action_remove_duplicates) {
+            openRemoveDuplicatesDialog();
+            return true;
+        } else if (itemId == R.id.action_remove_played) {
+            openRemovePlayedDialog();
+            return true;
+        } else if (itemId == R.id.action_reverse_upcoming) {
+            reverseUpcoming();
+            return true;
+        } else if (itemId == R.id.action_sort_upcoming) {
+            openSortUpcomingDialog();
+            return true;
         } else if (itemId == R.id.action_append_playlist) {
             PlaylistDialog.showForPlayQueue(player, getSupportFragmentManager());
             return true;
@@ -176,6 +203,143 @@ public final class PlayQueueActivity extends AppCompatActivity
         }
 
         return super.onOptionsItemSelected(item);
+    }
+
+    private void openClearQueueDialog() {
+        if (player == null || player.getPlayQueue() == null
+                || player.getPlayQueue().size() <= 1) {
+            return;
+        }
+        if (!player.getPlayQueue().isComplete()) {
+            // Clearing a queue that is still fetching its playlist
+            // would only clear the loaded part; the rest would be
+            // appended again as it arrives.
+            Toast.makeText(this, R.string.queue_still_loading,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // FlipPipe: focus Cancel, so Center cannot clear the queue
+        // by accident.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(this)
+                .setTitle(R.string.clear_queue_keep_current)
+                .setMessage(R.string.clear_queue_keep_current_message)
+                .setPositiveButton(R.string.clear,
+                        (dialog, i) -> player.getPlayQueue()
+                                .removeAllExceptCurrent())
+                .setNegativeButton(R.string.cancel, null)
+                .show(), DialogInterface.BUTTON_NEGATIVE);
+    }
+
+    private void openRemoveDuplicatesDialog() {
+        if (player == null || player.getPlayQueue() == null
+                || player.getPlayQueue().size() <= 1) {
+            return;
+        }
+        if (!player.getPlayQueue().isComplete()) {
+            // Deduplicating a queue that is still fetching its playlist
+            // would miss the part that has not arrived yet.
+            Toast.makeText(this, R.string.queue_still_loading,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // FlipPipe: focus Cancel, so Center cannot remove tracks
+        // by accident.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(this)
+                .setTitle(R.string.remove_duplicates)
+                .setMessage(R.string.remove_duplicates_queue_message)
+                .setPositiveButton(R.string.remove, (dialog, i) -> {
+                    final int removed = player.getPlayQueue()
+                            .removeDuplicates();
+                    Toast.makeText(this, removed > 0
+                                    ? getString(R.string.duplicates_removed,
+                                            removed)
+                                    : getString(
+                                            R.string.no_duplicates_in_queue),
+                            Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show(), DialogInterface.BUTTON_NEGATIVE);
+    }
+
+    private void openRemovePlayedDialog() {
+        if (player == null || player.getPlayQueue() == null
+                || player.getPlayQueue().getIndex() <= 0) {
+            Toast.makeText(this, R.string.no_played_in_queue,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // No still-loading guard: fetched tracks append after the
+        // current one, so trimming what is before it cannot race the
+        // part of the queue that has not arrived yet.
+        // FlipPipe: focus Cancel, so Center cannot remove tracks
+        // by accident.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(this)
+                .setTitle(R.string.remove_played)
+                .setMessage(R.string.remove_played_message)
+                .setPositiveButton(R.string.remove, (dialog, i) -> {
+                    final int removed = player.getPlayQueue()
+                            .removePlayed();
+                    Toast.makeText(this, removed > 0
+                                    ? getString(R.string.played_removed,
+                                            removed)
+                                    : getString(
+                                            R.string.no_played_in_queue),
+                            Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show(), DialogInterface.BUTTON_NEGATIVE);
+    }
+
+    private void reverseUpcoming() {
+        if (player == null || player.getPlayQueue() == null) {
+            return;
+        }
+        if (!player.getPlayQueue().isComplete()) {
+            // Reversing a queue that is still fetching its playlist
+            // would only reverse the loaded part; the rest would be
+            // appended after it in the original order.
+            Toast.makeText(this, R.string.queue_still_loading,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // No confirmation: reversing again restores the order.
+        final int reversed = player.getPlayQueue().reverseUpcoming();
+        Toast.makeText(this, reversed > 0
+                        ? getString(R.string.upcoming_reversed, reversed)
+                        : getString(R.string.no_upcoming_to_reverse),
+                Toast.LENGTH_SHORT).show();
+    }
+
+    private void openSortUpcomingDialog() {
+        if (player == null || player.getPlayQueue() == null) {
+            return;
+        }
+        if (!player.getPlayQueue().isComplete()) {
+            // Sorting a queue that is still fetching its playlist
+            // would only sort the loaded part; the rest would be
+            // appended after it in the original order.
+            Toast.makeText(this, R.string.queue_still_loading,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // FlipPipe: focus Cancel, so Center cannot lose the queue
+        // order by accident; unlike reversing, sorting cannot be
+        // undone by doing it again.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(this)
+                .setTitle(R.string.sort_upcoming)
+                .setMessage(R.string.sort_upcoming_message)
+                .setPositiveButton(R.string.sort, (dialog, i) -> {
+                    final int sorted = player.getPlayQueue()
+                            .sortUpcomingByTitle();
+                    Toast.makeText(this, sorted > 0
+                                    ? getString(R.string.upcoming_sorted,
+                                            sorted)
+                                    : getString(
+                                            R.string.upcoming_already_sorted),
+                            Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show(), DialogInterface.BUTTON_NEGATIVE);
     }
 
     @Override
@@ -343,6 +507,16 @@ public final class PlayQueueActivity extends AppCompatActivity
             }
 
             @Override
+            public void removed(final PlayQueueItem item, final View view) {
+                if (player != null) {
+                    final int index = player.getPlayQueue().indexOf(item);
+                    if (index != -1) {
+                        player.getPlayQueue().remove(index);
+                    }
+                }
+            }
+
+            @Override
             public void onStartDrag(final PlayQueueItemHolder viewHolder) {
                 if (itemTouchHelper != null) {
                     itemTouchHelper.startDrag(viewHolder);
@@ -372,6 +546,12 @@ public final class PlayQueueActivity extends AppCompatActivity
         } else {
             queueControlBinding.playQueue.scrollToPosition(currentPlayingIndex);
         }
+        // FlipPipe: the queue opened with D-pad focus nowhere, so the
+        // first press landed wherever focus search went. Land on the
+        // current track when nothing meaningful holds focus; a focused
+        // control or queue item keeps focus on track changes.
+        KeyHelper.focusItemIfUnfocused(this, queueControlBinding.playQueue,
+                currentPlayingIndex);
     }
 
     private void updateQueueTime(final int currentProgress) {
@@ -429,6 +609,82 @@ public final class PlayQueueActivity extends AppCompatActivity
                 Localization.getDurationString(queueProgress) + " / " + totalDuration
         );
         queueDuration.setVisibility(View.VISIBLE);
+    }
+
+    ////////////////////////////////////////////////////////////////////////////
+    // FlipPipe keypad transport (same map as the player sheet: 5 play/pause,
+    // 4/6 seek, 1/3 previous/next; 7 repeat, 9 shuffle). This screen had no
+    // key handling at all, so the now-playing controls were D-pad-focus only.
+    ////////////////////////////////////////////////////////////////////////////
+
+    @Override
+    public boolean onKeyDown(final int keyCode, final KeyEvent event) {
+        // FlipPipe: swallow auto-repeats of held toggle/one-shot keys
+        // (5/1/3/7/9/0); seek (4/6) and speed-step (2/8) keep repeating.
+        if (KeyHelper.isRepeatToIgnore(keyCode, event)) {
+            return true;
+        }
+        if (player != null) {
+            switch (keyCode) {
+                case KeyEvent.KEYCODE_5:
+                case KeyEvent.KEYCODE_SPACE:
+                case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
+                // FlipPipe: green Call toggles play/pause here too.
+                case KeyEvent.KEYCODE_CALL:
+                    player.playPause();
+                    return true;
+                // FlipPipe: red End pauses instead of leaving.
+                case KeyEvent.KEYCODE_ENDCALL:
+                    if (player.isPlaying()) {
+                        player.playPause();
+                    }
+                    return true;
+                case KeyEvent.KEYCODE_MEDIA_PLAY:
+                    if (!player.isPlaying()) {
+                        player.playPause();
+                    }
+                    return true;
+                case KeyEvent.KEYCODE_MEDIA_PAUSE:
+                    if (player.isPlaying()) {
+                        player.playPause();
+                    }
+                    return true;
+                case KeyEvent.KEYCODE_4:
+                case KeyEvent.KEYCODE_MEDIA_REWIND:
+                    player.fastRewind();
+                    return true;
+                case KeyEvent.KEYCODE_6:
+                case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
+                    player.fastForward();
+                    return true;
+                case KeyEvent.KEYCODE_1:
+                case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
+                    player.playPrevious();
+                    return true;
+                case KeyEvent.KEYCODE_3:
+                case KeyEvent.KEYCODE_MEDIA_NEXT:
+                    player.playNext();
+                    return true;
+                case KeyEvent.KEYCODE_7:
+                    player.cycleNextRepeatMode();
+                    return true;
+                case KeyEvent.KEYCODE_9:
+                    player.toggleShuffleModeEnabled();
+                    return true;
+                case KeyEvent.KEYCODE_2:
+                    player.stepPlaybackSpeed(false);
+                    return true;
+                case KeyEvent.KEYCODE_8:
+                    player.stepPlaybackSpeed(true);
+                    return true;
+                case KeyEvent.KEYCODE_0:
+                    player.cycleSleepTimer();
+                    return true;
+                default:
+                    break;
+            }
+        }
+        return super.onKeyDown(keyCode, event);
     }
 
     ////////////////////////////////////////////////////////////////////////////
@@ -545,6 +801,13 @@ public final class PlayQueueActivity extends AppCompatActivity
 
         // Set Duration
         queueControlBinding.seekBar.setMax(duration);
+        // FlipPipe: D-pad left/right on the focused seekbar steps by the
+        // configured seek duration, like the player seekbar, instead of
+        // the (max - min) / 20 default setMax would otherwise apply.
+        if (player != null) {
+            queueControlBinding.seekBar.setKeyProgressIncrement(
+                    PlayerHelper.retrieveSeekDurationFromPreferences(player));
+        }
         queueControlBinding.endTime.setText(Localization.getDurationString(duration / 1000));
 
         // Set current time if not seeking

@@ -39,6 +39,7 @@ import org.schabi.newpipe.local.holder.LocalBookmarkPlaylistItemHolder;
 import org.schabi.newpipe.local.holder.RemoteBookmarkPlaylistItemHolder;
 import org.schabi.newpipe.local.playlist.LocalPlaylistManager;
 import org.schabi.newpipe.local.playlist.RemotePlaylistManager;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.OnClickGesture;
 import org.schabi.newpipe.util.debounce.DebounceSavable;
@@ -168,6 +169,18 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
                 if (itemTouchHelper != null) {
                     itemTouchHelper.startDrag(viewHolder);
                 }
+            }
+
+            @Override
+            public boolean delete(final LocalItem selectedItem) {
+                // FlipPipe: Del opens the same delete confirmation
+                // the held/Menu dialog leads to; never deletes outright.
+                if (selectedItem instanceof PlaylistLocalItem) {
+                    final PlaylistLocalItem item = (PlaylistLocalItem) selectedItem;
+                    showDeleteDialog(item.getOrderingName(), item);
+                    return true;
+                }
+                return false;
             }
         });
     }
@@ -489,12 +502,68 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
     ///////////////////////////////////////////////////////////////////////////
 
     private void showRemoteDeleteDialog(final PlaylistRemoteEntity item) {
-        showDeleteDialog(item.getOrderingName(), item);
+        // FlipPipe: reordering was drag-handle only, so the held/Menu
+        // dialog offers Move up/down alongside Delete.
+        final String moveUp = getString(R.string.move_up);
+        final String moveDown = getString(R.string.move_down);
+        final String delete = getString(R.string.delete);
+
+        final ArrayList<String> items = new ArrayList<>();
+        addMoveItems(items, item, moveUp, moveDown);
+        items.add(delete);
+
+        final DialogInterface.OnClickListener action = (d, index) -> {
+            if (items.get(index).equals(moveUp)) {
+                moveItemBy(item, -1);
+            } else if (items.get(index).equals(moveDown)) {
+                moveItemBy(item, 1);
+            } else if (items.get(index).equals(delete)) {
+                showDeleteDialog(item.getOrderingName(), item);
+            }
+        };
+
+        KeyHelper.focusDialogList(new AlertDialog.Builder(activity)
+                .setItems(items.toArray(new String[0]), action)
+                .show(), 0);
+    }
+
+    private void addMoveItems(final ArrayList<String> items, final LocalItem item,
+                              final String moveUp, final String moveDown) {
+        if (itemListAdapter == null) {
+            return;
+        }
+        final int index = itemListAdapter.getItemsList().indexOf(item);
+        if (index > 0) {
+            items.add(moveUp);
+        }
+        if (index >= 0 && index < itemListAdapter.getItemsList().size() - 1) {
+            items.add(moveDown);
+        }
+    }
+
+    /**
+     * FlipPipe: move a bookmarked playlist one position, using the
+     * same swap and debounced save as drag reordering.
+     *
+     * @param item  the playlist to move
+     * @param delta -1 to move up, 1 to move down
+     */
+    private void moveItemBy(final LocalItem item, final int delta) {
+        if (itemListAdapter == null) {
+            return;
+        }
+        final int index = itemListAdapter.getItemsList().indexOf(item);
+        if (index >= 0 && itemListAdapter.moveItem(index, index + delta)
+                && debounceSaver != null) {
+            debounceSaver.setHasChangesToSave();
+        }
     }
 
     private void showLocalDialog(final PlaylistMetadataEntry selectedItem) {
         final String rename = getString(R.string.rename);
         final String delete = getString(R.string.delete);
+        final String moveUp = getString(R.string.move_up);
+        final String moveDown = getString(R.string.move_down);
         final String unsetThumbnail = getString(R.string.unset_playlist_thumbnail);
         final boolean isThumbnailPermanent = localPlaylistManager
                 .getIsPlaylistThumbnailPermanent(selectedItem.getUid());
@@ -502,12 +571,18 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
         final ArrayList<String> items = new ArrayList<>();
         items.add(rename);
         items.add(delete);
+        // FlipPipe: key-driven reordering (drag handle is touch-only).
+        addMoveItems(items, selectedItem, moveUp, moveDown);
         if (isThumbnailPermanent) {
             items.add(unsetThumbnail);
         }
 
         final DialogInterface.OnClickListener action = (d, index) -> {
-            if (items.get(index).equals(rename)) {
+            if (items.get(index).equals(moveUp)) {
+                moveItemBy(selectedItem, -1);
+            } else if (items.get(index).equals(moveDown)) {
+                moveItemBy(selectedItem, 1);
+            } else if (items.get(index).equals(rename)) {
                 showRenameDialog(selectedItem);
             } else if (items.get(index).equals(delete)) {
                 showDeleteDialog(selectedItem.getOrderingName(), selectedItem);
@@ -521,9 +596,9 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
             }
         };
 
-        new AlertDialog.Builder(activity)
+        KeyHelper.focusDialogList(new AlertDialog.Builder(activity)
                 .setItems(items.toArray(new String[0]), action)
-                .show();
+                .show(), 0);
     }
 
     private void showRenameDialog(final PlaylistMetadataEntry selectedItem) {
@@ -532,6 +607,8 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
         dialogBinding.dialogEditText.setHint(R.string.name);
         dialogBinding.dialogEditText.setInputType(InputType.TYPE_CLASS_TEXT);
         dialogBinding.dialogEditText.setText(selectedItem.getOrderingName());
+        // FlipPipe: force the keypad IME up so letters type, not digits.
+        KeyHelper.showKeyboardForced(dialogBinding.dialogEditText);
 
         new AlertDialog.Builder(activity)
                 .setView(dialogBinding.getRoot())
@@ -548,12 +625,13 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
             return;
         }
 
-        new AlertDialog.Builder(activity)
+        // FlipPipe: focus Cancel, so Center cannot delete by accident.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(activity)
                 .setTitle(name)
                 .setMessage(R.string.delete_playlist_prompt)
                 .setCancelable(true)
                 .setPositiveButton(R.string.delete, (dialog, i) -> deleteItem(item))
                 .setNegativeButton(R.string.cancel, null)
-                .show();
+                .show(), DialogInterface.BUTTON_NEGATIVE);
     }
 }

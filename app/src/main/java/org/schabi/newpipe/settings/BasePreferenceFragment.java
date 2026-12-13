@@ -12,6 +12,7 @@ import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceManager;
 
 import org.schabi.newpipe.MainActivity;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.ThemeHelper;
 
 import java.util.Objects;
@@ -38,6 +39,12 @@ public abstract class BasePreferenceFragment extends PreferenceFragmentCompat {
                               @Nullable final Bundle savedInstanceState) {
         super.onViewCreated(rootView, savedInstanceState);
         setDivider(null);
+        // FlipPipe: settings screens opened with D-pad focus nowhere,
+        // so the first press landed wherever focus search went
+        // instead of on a setting. Start on the first focusable row
+        // (category headers are skipped); a focused leaf control -
+        // e.g. the settings search field - keeps focus.
+        KeyHelper.focusFirstItemIfUnfocused(getActivity(), getListView());
         ThemeHelper.setTitleToAppCompatActivity(getActivity(), getPreferenceScreen().getTitle());
     }
 

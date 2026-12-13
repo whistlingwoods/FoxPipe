@@ -20,13 +20,13 @@
 
 package org.schabi.newpipe;
 
-import android.app.AlertDialog;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -48,6 +48,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.ActionBarDrawerToggle;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
@@ -85,6 +86,7 @@ import org.schabi.newpipe.settings.UpdateSettingsFragment;
 import org.schabi.newpipe.settings.migration.MigrationManager;
 import org.schabi.newpipe.util.Constants;
 import org.schabi.newpipe.util.DeviceUtils;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.KioskTranslator;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
@@ -163,6 +165,9 @@ public class MainActivity extends AppCompatActivity {
         }
 
         super.onCreate(savedInstanceState);
+        // FlipPipe: hardware volume keys always drive music playback,
+        // even when nothing is playing yet (music-first flip phone).
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);
         sharedPreferences = PreferenceManager.getDefaultSharedPreferences(this);
         sharedPrefEditor = sharedPreferences.edit();
 
@@ -183,9 +188,10 @@ public class MainActivity extends AppCompatActivity {
         } catch (final Exception e) {
             ErrorUtil.showUiErrorSnackbar(this, "Setting up drawer", e);
         }
-        if (DeviceUtils.isTv(this)) {
-            FocusOverlayView.setupFocusObserver(this);
-        }
+        // FlipPipe: the focus overlay was TV-only upstream; a flip phone
+        // is D-pad-only too, so it runs everywhere (it only draws while
+        // not in touch mode).
+        FocusOverlayView.setupFocusObserver(this);
         openMiniPlayerUponPlayerStarted();
 
         if (PermissionHelper.checkPostNotificationsPermission(this,
@@ -251,10 +257,15 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onDrawerOpened(final View drawerView) {
                 lastService = ServiceHelper.getSelectedServiceId(MainActivity.this);
+                // FlipPipe: D-pad focus must land inside the drawer, however
+                // it was opened (Menu key, toolbar, or swipe).
+                drawerView.requestFocus(View.FOCUS_FORWARD);
             }
 
             @Override
             public void onDrawerClosed(final View drawerView) {
+                // FlipPipe: never leave D-pad focus inside a closed drawer.
+                mainBinding.getRoot().requestFocus(View.FOCUS_FORWARD);
                 if (servicesShown) {
                     toggleServices();
                 }
@@ -475,6 +486,10 @@ public class MainActivity extends AppCompatActivity {
                 R.layout.instance_spinner_item, items);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinner.setAdapter(adapter);
+        // FlipPipe: D-pad left/right steps the instance directly,
+        // like the download dialog spinners; Center still opens the
+        // dropdown. Stepping fires the same selection listener.
+        KeyHelper.installSpinnerKeys(spinner);
         spinner.setSelection(defaultSelect, false);
         spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
@@ -582,8 +597,77 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     public boolean onKeyDown(final int keyCode, final KeyEvent event) {
+        // FlipPipe: a held toggle/one-shot key auto-repeats; swallow the
+        // repeats so play/pause, skip, drawer, search, soft-key and
+        // popup actions fire once per press. Seek/speed/D-pad/volume
+        // repeats pass through (see KeyHelper.isRepeatToIgnore).
+        if (KeyHelper.isRepeatToIgnore(keyCode, event)) {
+            return true;
+        }
+        // FlipPipe: the Menu key toggles the navigation drawer, the only
+        // key path to it on a D-pad phone (the toolbar button and swipe
+        // need touch). A focused list item or search suggestion consumes
+        // Menu first for its context action, so this only fires when no
+        // focused view claimed the key. While the player sheet is expanded
+        // the key stays with the player. On screens where the drawer is
+        // locked closed (search, channel, playlist, feed, history and
+        // the like) Menu instead opens the toolbar options menu, so
+        // search filters and the other overflow actions have a key path
+        // that does not depend on reaching the overflow button by D-pad.
+        // On the main screen the drawer wins the first press, so Menu
+        // again while the drawer is open closes it and opens the options
+        // menu instead: the feed and history tabs live there, and their
+        // overflow actions (toggle played items, clear history) would
+        // otherwise have no key path at all. Back still just closes
+        // the drawer.
+        if (keyCode == KeyEvent.KEYCODE_MENU && bottomSheetHiddenOrCollapsed()) {
+            if (mainBinding.getRoot().isDrawerOpen(drawerLayoutBinding.navigation)) {
+                mainBinding.getRoot().closeDrawers();
+                openOptionsMenu();
+                return true;
+            }
+            if (mainBinding.getRoot().getDrawerLockMode(GravityCompat.START)
+                    != DrawerLayout.LOCK_MODE_LOCKED_CLOSED) {
+                mainBinding.getRoot().openDrawer(drawerLayoutBinding.navigation);
+                return true;
+            }
+            openOptionsMenu();
+            return true;
+        }
+        // FlipPipe: the hardware Search key, or # when no focused text
+        // field claimed it (a focused EditText consumes # for typing, so
+        // this never steals keypad text entry), opens search directly.
+        // The toolbar search icon is otherwise the only way in, and
+        // reaching it by D-pad from a list is unreliable. Not while the
+        // drawer is open (keys belong to the drawer then) and not when
+        // search is already showing (no stacked copies).
+        if ((keyCode == KeyEvent.KEYCODE_SEARCH || keyCode == KeyEvent.KEYCODE_POUND)
+                && bottomSheetHiddenOrCollapsed()
+                && !mainBinding.getRoot().isDrawerOpen(drawerLayoutBinding.navigation)) {
+            final Fragment current = getSupportFragmentManager()
+                    .findFragmentById(R.id.fragment_holder);
+            if (!(current instanceof SearchFragment)) {
+                NavigationHelper.openSearchFragment(getSupportFragmentManager(),
+                        ServiceHelper.getSelectedServiceId(this), "");
+                return true;
+            }
+        }
         final Fragment fragment = getSupportFragmentManager()
                 .findFragmentById(R.id.fragment_player_holder);
+        // FlipPipe: transport keys (keypad 1/3/4/5/6 and dedicated media
+        // keys) reach the player even while the sheet is collapsed or
+        // hidden, so background/mini-player music can be paused, seeked
+        // and skipped while browsing without expanding the sheet first.
+        // A focused text field consumes digits before this runs, so T9
+        // entry is untouched; no other surface uses these keys. D-pad
+        // and Back keep belonging to the visible fragment.
+        if (fragment instanceof OnKeyDownListener
+                && bottomSheetHiddenOrCollapsed()
+                && !mainBinding.getRoot().isDrawerOpen(drawerLayoutBinding.navigation)
+                && isTransportKey(keyCode)) {
+            return ((OnKeyDownListener) fragment).onKeyDown(keyCode)
+                    || super.onKeyDown(keyCode, event);
+        }
         if (fragment instanceof OnKeyDownListener
                 && !bottomSheetHiddenOrCollapsed()) {
             // Provide keyDown event to fragment which then sends this event
@@ -600,11 +684,12 @@ public class MainActivity extends AppCompatActivity {
             Log.d(TAG, "onBackPressed() called");
         }
 
-        if (DeviceUtils.isTv(this)) {
-            if (mainBinding.getRoot().isDrawerOpen(drawerLayoutBinding.navigation)) {
-                mainBinding.getRoot().closeDrawers();
-                return;
-            }
+        // FlipPipe: Back closes an open drawer on every device, not just
+        // TV; otherwise it fell through to the fragment/finish path with
+        // the drawer still covering the screen.
+        if (mainBinding.getRoot().isDrawerOpen(drawerLayoutBinding.navigation)) {
+            mainBinding.getRoot().closeDrawers();
+            return;
         }
 
         // In case bottomSheet is not visible on the screen or collapsed we can assume that the user
@@ -794,7 +879,7 @@ public class MainActivity extends AppCompatActivity {
             if (toggle != null) {
                 toggle.syncState();
                 toolbarLayoutBinding.toolbar.setNavigationOnClickListener(v -> mainBinding.getRoot()
-                        .open());
+                        .openDrawer(drawerLayoutBinding.navigation));
                 mainBinding.getRoot().setDrawerLockMode(DrawerLayout.LOCK_MODE_UNDEFINED);
             }
         } else {
@@ -984,6 +1069,45 @@ public class MainActivity extends AppCompatActivity {
                 || sheetState == BottomSheetBehavior.STATE_COLLAPSED;
     }
 
+    private static boolean isTransportKey(final int keyCode) {
+        switch (keyCode) {
+            case KeyEvent.KEYCODE_1:
+            case KeyEvent.KEYCODE_2:
+            case KeyEvent.KEYCODE_3:
+            case KeyEvent.KEYCODE_4:
+            case KeyEvent.KEYCODE_5:
+            case KeyEvent.KEYCODE_6:
+            case KeyEvent.KEYCODE_7:
+            case KeyEvent.KEYCODE_8:
+            case KeyEvent.KEYCODE_9:
+            case KeyEvent.KEYCODE_0:
+            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
+            case KeyEvent.KEYCODE_MEDIA_PLAY:
+            case KeyEvent.KEYCODE_MEDIA_PAUSE:
+            case KeyEvent.KEYCODE_MEDIA_REWIND:
+            case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
+            case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
+            case KeyEvent.KEYCODE_MEDIA_NEXT:
+            // FlipPipe: green Call / red End ride transport forwarding
+            // so they toggle/pause the mini/background player while
+            // browsing; with no player they fall through to the phone.
+            case KeyEvent.KEYCODE_CALL:
+            case KeyEvent.KEYCODE_ENDCALL:
+            // FlipPipe: * (expand popup to main player) and Del (close
+            // popup) ride the same forwarding; only PopupPlayerUi acts
+            // on them, other player UIs let them fall through. The soft
+            // keys likewise only act on the popup (position/size
+            // presets), so browsing keeps the whole D-pad.
+            case KeyEvent.KEYCODE_STAR:
+            case KeyEvent.KEYCODE_DEL:
+            case KeyEvent.KEYCODE_SOFT_LEFT:
+            case KeyEvent.KEYCODE_SOFT_RIGHT:
+                return true;
+            default:
+                return false;
+        }
+    }
+
     private void showKeepAndroidDialog() {
         final var prefs = PreferenceManager.getDefaultSharedPreferences(this);
         final var lastCheckKey = getString(R.string.kao_last_checked_key);
@@ -1007,6 +1131,7 @@ public class MainActivity extends AppCompatActivity {
             // buttons, but we want it to close only when positive button is pressed
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
                     .setOnClickListener(v -> ShareUtils.openUrlInBrowser(this, detailsUrl));
+            KeyHelper.focusDialogButton(dialog, AlertDialog.BUTTON_POSITIVE);
         }
     }
 
@@ -1053,5 +1178,6 @@ public class MainActivity extends AppCompatActivity {
         final var blogpostUrl = "https://newpipe.net/blog/pinned/announcement/drop-android-5/";
         dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
                 .setOnClickListener(v -> ShareUtils.openUrlInBrowser(this, blogpostUrl));
+        KeyHelper.focusDialogButton(dialog, AlertDialog.BUTTON_POSITIVE);
     }
 }

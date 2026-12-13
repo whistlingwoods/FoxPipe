@@ -1,7 +1,10 @@
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    android:layout_height="wrap_content"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?attr/focused_selector">
 
     <RelativeLayout
         android:id="@+id/item_bkg"
@@ -82,7 +85,10 @@
             android:layout_alignParentRight="true"
             android:layout_centerVertical="true"
             android:layout_marginRight="4dp"
+            android:clickable="true"
             android:contentDescription="TODO"
+            android:focusable="true"
+            android:foreground="?attr/focused_selector"
             android:scaleType="centerInside"
             android:src="@drawable/ic_more_vert"
             app:tint="?attr/actionColor" />
