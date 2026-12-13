@@ -98,6 +98,10 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
     private FragmentChannelBinding binding;
     private TabAdapter tabAdapter;
 
+    // FlipPipe: fixed id for the play-channel menu item; activity
+    // items use R.id values, so this cannot collide with them.
+    private static final int MENU_PLAY_CHANNEL_BACKGROUND = 1001;
+
     private MenuItem menuRssButton;
     private MenuItem menuNotifyButton;
     private SubscriptionEntity channelSubscription;
@@ -144,6 +148,15 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
                                          @NonNull final MenuInflater inflater) {
                     inflater.inflate(R.menu.menu_channel, menu);
 
+                    // FlipPipe: play the channel's latest streams as a
+                    // background queue, like Play All on a playlist;
+                    // a channel could only be opened one stream at a
+                    // time from its own page before.
+                    menu.add(0, MENU_PLAY_CHANNEL_BACKGROUND, 0,
+                                    R.string.channel_play_all_background)
+                            .setIcon(R.drawable.ic_playlist_play)
+                            .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+
                     if (DEBUG) {
                         Log.d(TAG, "onCreateOptionsMenu() called with: "
                                 + "menu = [" + menu + "], inflater = [" + inflater + "]");
@@ -166,6 +179,9 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
                         final boolean value = !item.isChecked();
                         item.setEnabled(false);
                         setNotify(value);
+                    } else if (itemId == MENU_PLAY_CHANNEL_BACKGROUND) {
+                        KeyHelper.playChannelInBackground(requireContext(),
+                                serviceId, url);
                     } else if (itemId == R.id.action_settings) {
                         NavigationHelper.openSettings(requireContext());
                     } else if (itemId == R.id.menu_item_rss) {

@@ -740,6 +740,9 @@
     <string name="search_play_all_background">Play results in background</string>
     <string name="kiosk_play_all_background">Play all in background</string>
     <string name="related_play_all_background">Play related in background</string>
+    <string name="channel_play_all_background">Play channel in background</string>
+    <string name="loading_channel">Loading channel…</string>
+    <string name="channel_play_failed">Could not load channel to play</string>
     <string name="feed_group_dialog_select_subscriptions">Select subscriptions</string>
     <string name="feed_group_dialog_empty_selection">No subscription selected</string>
     <plurals name="feed_group_dialog_selection_count">

@@ -723,6 +723,49 @@ public final class KeyHelper {
         return true;
     }
 
+    /**
+     * FlipPipe: play a channel's latest streams as a background queue,
+     * like Play All on a playlist. The channel's streams tab (tracks
+     * preferred over videos, shorts last) is fetched and its first
+     * page of streams starts playing in list order.
+     *
+     * @param context   the context to play from
+     * @param serviceId the channel's service id
+     * @param url       the channel url
+     */
+    public static void playChannelInBackground(final Context context,
+                                               final int serviceId,
+                                               final String url) {
+        final Context appContext = context.getApplicationContext();
+        Toast.makeText(appContext, R.string.loading_channel, Toast.LENGTH_SHORT).show();
+        ExtractorHelper.getChannelInfo(serviceId, url, false)
+                .flatMap(info -> {
+                    final ListLinkHandler tab = pickChannelStreamsTab(info.getTabs());
+                    if (tab == null) {
+                        return Single.error(new IllegalStateException("no streams tab"));
+                    }
+                    return ExtractorHelper.getChannelTab(serviceId, tab, false);
+                })
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(tabInfo -> {
+                    final List<StreamInfoItem> streams = new ArrayList<>();
+                    for (final InfoItem related : tabInfo.getRelatedItems()) {
+                        if (related instanceof StreamInfoItem) {
+                            streams.add((StreamInfoItem) related);
+                        }
+                    }
+                    if (streams.isEmpty()) {
+                        Toast.makeText(appContext, R.string.channel_play_failed,
+                                Toast.LENGTH_SHORT).show();
+                    } else {
+                        NavigationHelper.playOnBackgroundPlayer(appContext,
+                                new SinglePlayQueue(streams, 0), false);
+                    }
+                }, throwable -> Toast.makeText(appContext,
+                        R.string.channel_play_failed, Toast.LENGTH_SHORT).show());
+    }
+
     private static ListLinkHandler pickChannelStreamsTab(final List<ListLinkHandler> tabs) {
         final String[] preferred = {ChannelTabs.TRACKS, ChannelTabs.VIDEOS,
                 ChannelTabs.PODCASTS, ChannelTabs.COURSES, ChannelTabs.LIKES,
