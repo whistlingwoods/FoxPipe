@@ -159,6 +159,32 @@ public class PlayQueueTest {
         }
     }
 
+    public static class RemoveAllExceptCurrentTests {
+        @Test
+        public void keepsOnlyCurrent() {
+            final List<PlayQueueItem> streams = new ArrayList<>(5);
+            for (int i = 0; i < 5; ++i) {
+                streams.add(makeItemWithUrl("URL_" + i));
+            }
+            final PlayQueue queue = makePlayQueue(2, streams);
+            queue.removeAllExceptCurrent();
+            assertEquals(1, queue.size());
+            assertEquals(0, queue.getIndex());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem()).getUrl());
+            assertFalse(queue.previous());
+        }
+
+        @Test
+        public void singleItemIsUntouched() {
+            final PlayQueue queue = makePlayQueue(0,
+                    List.of(makeItemWithUrl("URL_0")));
+            queue.removeAllExceptCurrent();
+            assertEquals(1, queue.size());
+            assertEquals(0, queue.getIndex());
+        }
+    }
+
     public static class EqualsTests {
         private final PlayQueueItem item1 = makeItemWithUrl("URL_1");
         private final PlayQueueItem item2 = makeItemWithUrl("URL_2");

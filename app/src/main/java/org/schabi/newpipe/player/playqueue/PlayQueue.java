@@ -347,6 +347,32 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
+     * Removes every item except the currently playing one, which stays
+     * playing and becomes the only item in the queue. FlipPipe: after
+     * enqueueing a whole list, clearing it again meant pressing Del on
+     * every track but one. Each removal emits its own {@link RemoveEvent},
+     * exactly as removing the items one by one would, so the media
+     * source playlist and the queue list stay in sync.
+     */
+    public synchronized void removeAllExceptCurrent() {
+        if (size() <= 1) {
+            return;
+        }
+        for (int i = size() - 1; i > getIndex(); i--) {
+            remove(i);
+        }
+        while (getIndex() > 0) {
+            remove(0);
+        }
+        // The one-by-one removals leave duplicate current entries in
+        // the history; previous() must not "go back" to the same track.
+        history.clear();
+        if (getItem() != null) {
+            history.add(getItem());
+        }
+    }
+
+    /**
      * Report an exception for the item at the current index in order and skip to the next one
      * <p>
      * This is done as a separate event as the underlying manager may have

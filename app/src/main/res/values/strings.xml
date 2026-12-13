@@ -187,6 +187,9 @@
     <string name="artists">Artists</string>
     <string name="disabled">Disabled</string>
     <string name="clear">Clear</string>
+    <string name="clear_queue_keep_current">Clear queue (keep current)</string>
+    <string name="clear_queue_keep_current_message">Remove every track except the one playing now?</string>
+    <string name="queue_still_loading">Queue is still loading</string>
     <string name="best_resolution">Best resolution</string>
     <string name="undo">Undo</string>
     <string name="file_deleted">File deleted</string>

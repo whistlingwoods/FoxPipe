@@ -4,6 +4,7 @@ import static org.schabi.newpipe.QueueItemMenuUtil.openPopupMenu;
 import static org.schabi.newpipe.player.helper.PlayerHelper.formatSpeed;
 
 import android.content.ComponentName;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.media.AudioManager;
@@ -20,8 +21,10 @@ import android.view.ViewGroup;
 import android.widget.ImageButton;
 import android.widget.SeekBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -151,6 +154,9 @@ public final class PlayQueueActivity extends AppCompatActivity
         } else if (itemId == R.id.action_settings) {
             NavigationHelper.openSettings(this);
             return true;
+        } else if (itemId == R.id.action_clear_queue) {
+            openClearQueueDialog();
+            return true;
         } else if (itemId == R.id.action_append_playlist) {
             PlaylistDialog.showForPlayQueue(player, getSupportFragmentManager());
             return true;
@@ -185,6 +191,31 @@ public final class PlayQueueActivity extends AppCompatActivity
         }
 
         return super.onOptionsItemSelected(item);
+    }
+
+    private void openClearQueueDialog() {
+        if (player == null || player.getPlayQueue() == null
+                || player.getPlayQueue().size() <= 1) {
+            return;
+        }
+        if (!player.getPlayQueue().isComplete()) {
+            // Clearing a queue that is still fetching its playlist
+            // would only clear the loaded part; the rest would be
+            // appended again as it arrives.
+            Toast.makeText(this, R.string.queue_still_loading,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // FlipPipe: focus Cancel, so Center cannot clear the queue
+        // by accident.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(this)
+                .setTitle(R.string.clear_queue_keep_current)
+                .setMessage(R.string.clear_queue_keep_current_message)
+                .setPositiveButton(R.string.clear,
+                        (dialog, i) -> player.getPlayQueue()
+                                .removeAllExceptCurrent())
+                .setNegativeButton(R.string.cancel, null)
+                .show(), DialogInterface.BUTTON_NEGATIVE);
     }
 
     @Override
