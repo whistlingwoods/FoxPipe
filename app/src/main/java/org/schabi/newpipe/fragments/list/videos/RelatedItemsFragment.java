@@ -92,22 +92,34 @@ public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, Related
 
         // FlipPipe: play every related stream as a background queue,
         // like Play All on a playlist; related items could only be
-        // opened one at a time before.
-        headerBinding.playRelatedBackground.setOnClickListener(view -> {
-            if (infoListAdapter == null) {
-                return;
-            }
-            final List<StreamInfoItem> streams = infoListAdapter.getItemsList().stream()
-                    .filter(StreamInfoItem.class::isInstance)
-                    .map(StreamInfoItem.class::cast)
-                    .collect(Collectors.toList());
-            if (!streams.isEmpty()) {
-                NavigationHelper.playOnBackgroundPlayer(requireContext(),
-                        new SinglePlayQueue(streams, 0), false);
-            }
-        });
+        // opened one at a time before. Enqueue appends them to the
+        // current queue instead of replacing it.
+        headerBinding.playRelatedBackground.setOnClickListener(
+                view -> playOrEnqueueRelated(false));
+        headerBinding.enqueueRelated.setOnClickListener(
+                view -> playOrEnqueueRelated(true));
 
         return headerBinding::getRoot;
+    }
+
+    private void playOrEnqueueRelated(final boolean enqueue) {
+        if (infoListAdapter == null) {
+            return;
+        }
+        final List<StreamInfoItem> streams = infoListAdapter.getItemsList().stream()
+                .filter(StreamInfoItem.class::isInstance)
+                .map(StreamInfoItem.class::cast)
+                .collect(Collectors.toList());
+        if (streams.isEmpty()) {
+            return;
+        }
+        if (enqueue) {
+            NavigationHelper.enqueueOnPlayer(requireContext(),
+                    new SinglePlayQueue(streams, 0));
+        } else {
+            NavigationHelper.playOnBackgroundPlayer(requireContext(),
+                    new SinglePlayQueue(streams, 0), false);
+        }
     }
 
     @Override

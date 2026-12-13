@@ -736,6 +736,28 @@ public final class KeyHelper {
     public static void playChannelInBackground(final Context context,
                                                final int serviceId,
                                                final String url) {
+        fetchChannelStreams(context, serviceId, url, false);
+    }
+
+    /**
+     * FlipPipe: append a channel's latest streams to the current
+     * queue instead of replacing it. Same fetch as
+     * {@link #playChannelInBackground}.
+     *
+     * @param context   the context to enqueue from
+     * @param serviceId the channel's service id
+     * @param url       the channel url
+     */
+    public static void enqueueChannel(final Context context,
+                                      final int serviceId,
+                                      final String url) {
+        fetchChannelStreams(context, serviceId, url, true);
+    }
+
+    private static void fetchChannelStreams(final Context context,
+                                            final int serviceId,
+                                            final String url,
+                                            final boolean enqueue) {
         final Context appContext = context.getApplicationContext();
         Toast.makeText(appContext, R.string.loading_channel, Toast.LENGTH_SHORT).show();
         ExtractorHelper.getChannelInfo(serviceId, url, false)
@@ -758,6 +780,9 @@ public final class KeyHelper {
                     if (streams.isEmpty()) {
                         Toast.makeText(appContext, R.string.channel_play_failed,
                                 Toast.LENGTH_SHORT).show();
+                    } else if (enqueue) {
+                        NavigationHelper.enqueueOnPlayer(appContext,
+                                new SinglePlayQueue(streams, 0));
                     } else {
                         NavigationHelper.playOnBackgroundPlayer(appContext,
                                 new SinglePlayQueue(streams, 0), false);
