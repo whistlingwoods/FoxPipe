@@ -177,6 +177,7 @@ public class StatisticsPlaylistFragment
     public boolean onOptionsItemSelected(final MenuItem item) {
         if (item.getItemId() == R.id.menu_item_history_play_all_background
                 || item.getItemId() == R.id.menu_item_history_enqueue_all
+                || item.getItemId() == R.id.menu_item_history_enqueue_next
                 || item.getItemId() == R.id.menu_item_history_shuffle_background) {
             // FlipPipe: whole history list from the menu, in list
             // order; enqueue appends instead of replacing the queue.
@@ -184,6 +185,9 @@ public class StatisticsPlaylistFragment
             if (queue.size() > 0) {
                 if (item.getItemId() == R.id.menu_item_history_enqueue_all) {
                     NavigationHelper.enqueueOnPlayer(requireContext(), queue);
+                } else if (item.getItemId()
+                        == R.id.menu_item_history_enqueue_next) {
+                    NavigationHelper.enqueueNextOnPlayer(requireContext(), queue);
                 } else if (item.getItemId()
                         == R.id.menu_item_history_shuffle_background) {
                     KeyHelper.shufflePlayInBackground(requireContext(), queue);

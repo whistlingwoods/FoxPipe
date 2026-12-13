@@ -103,6 +103,7 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
     private static final int MENU_PLAY_CHANNEL_BACKGROUND = 1001;
     private static final int MENU_ENQUEUE_CHANNEL = 1002;
     private static final int MENU_SHUFFLE_CHANNEL = 1003;
+    private static final int MENU_ENQUEUE_NEXT_CHANNEL = 1004;
 
     private MenuItem menuRssButton;
     private MenuItem menuNotifyButton;
@@ -164,9 +165,15 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
                                     R.string.channel_enqueue_all)
                             .setIcon(R.drawable.ic_playlist_add)
                             .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+                    // FlipPipe: or insert the channel's latest
+                    // streams right after the current track.
+                    menu.add(0, MENU_ENQUEUE_NEXT_CHANNEL, 2,
+                                    R.string.channel_enqueue_next)
+                            .setIcon(R.drawable.ic_playlist_add)
+                            .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
                     // FlipPipe: or shuffle-play the channel's latest
                     // streams, like 9 on a play button.
-                    menu.add(0, MENU_SHUFFLE_CHANNEL, 2,
+                    menu.add(0, MENU_SHUFFLE_CHANNEL, 3,
                                     R.string.channel_shuffle_background)
                             .setIcon(R.drawable.ic_shuffle)
                             .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
@@ -198,6 +205,9 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
                                 serviceId, url);
                     } else if (itemId == MENU_ENQUEUE_CHANNEL) {
                         KeyHelper.enqueueChannel(requireContext(),
+                                serviceId, url);
+                    } else if (itemId == MENU_ENQUEUE_NEXT_CHANNEL) {
+                        KeyHelper.enqueueChannelNext(requireContext(),
                                 serviceId, url);
                     } else if (itemId == MENU_SHUFFLE_CHANNEL) {
                         KeyHelper.shuffleChannelInBackground(requireContext(),

@@ -234,6 +234,7 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
         final int itemId = item.getItemId();
         if (itemId == R.id.menu_item_playlist_play_all_background
                 || itemId == R.id.menu_item_playlist_enqueue_all
+                || itemId == R.id.menu_item_playlist_enqueue_next
                 || itemId == R.id.menu_item_playlist_shuffle_background) {
             // FlipPipe: whole playlist from the menu, in list order;
             // enqueue appends instead of replacing the queue.
@@ -242,6 +243,8 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
                 if (queue.size() > 0) {
                     if (itemId == R.id.menu_item_playlist_enqueue_all) {
                         NavigationHelper.enqueueOnPlayer(requireContext(), queue);
+                    } else if (itemId == R.id.menu_item_playlist_enqueue_next) {
+                        NavigationHelper.enqueueNextOnPlayer(requireContext(), queue);
                     } else if (itemId == R.id.menu_item_playlist_shuffle_background) {
                         KeyHelper.shufflePlayInBackground(requireContext(), queue);
                     } else {

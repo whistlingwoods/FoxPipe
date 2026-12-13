@@ -101,6 +101,8 @@ public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, Related
                 view -> playRelated(RelatedAction.PLAY));
         headerBinding.enqueueRelated.setOnClickListener(
                 view -> playRelated(RelatedAction.ENQUEUE));
+        headerBinding.enqueueRelatedNext.setOnClickListener(
+                view -> playRelated(RelatedAction.ENQUEUE_NEXT));
         headerBinding.shuffleRelated.setOnClickListener(
                 view -> playRelated(RelatedAction.SHUFFLE));
 
@@ -108,7 +110,7 @@ public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, Related
     }
 
     private enum RelatedAction {
-        PLAY, ENQUEUE, SHUFFLE
+        PLAY, ENQUEUE, ENQUEUE_NEXT, SHUFFLE
     }
 
     private void playRelated(final RelatedAction action) {
@@ -125,6 +127,10 @@ public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, Related
         switch (action) {
             case ENQUEUE:
                 NavigationHelper.enqueueOnPlayer(requireContext(),
+                        new SinglePlayQueue(streams, 0));
+                break;
+            case ENQUEUE_NEXT:
+                NavigationHelper.enqueueNextOnPlayer(requireContext(),
                         new SinglePlayQueue(streams, 0));
                 break;
             case SHUFFLE:

@@ -63,6 +63,22 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/play_related_background" />
 
+    <!-- FlipPipe: or insert every related stream right after the
+         current track. -->
+    <androidx.appcompat.widget.AppCompatButton
+        android:id="@+id/enqueue_related_next"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:focusable="true"
+        android:foreground="?attr/focused_selector"
+        android:text="@string/related_enqueue_next"
+        android:textSize="13sp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/enqueue_related" />
+
     <!-- FlipPipe: or shuffle-play every related stream, like the
          Shuffle item on the other whole-list menus. -->
     <androidx.appcompat.widget.AppCompatButton
@@ -78,6 +94,6 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/enqueue_related" />
+        app:layout_constraintTop_toBottomOf="@+id/enqueue_related_next" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -757,6 +757,13 @@
     <string name="playlist_shuffle_background">Shuffle playlist in background</string>
     <string name="history_shuffle_background">Shuffle history in background</string>
     <string name="related_shuffle_background">Shuffle related in background</string>
+    <string name="feed_enqueue_next">Enqueue feed next</string>
+    <string name="search_enqueue_next">Enqueue results next</string>
+    <string name="kiosk_enqueue_next">Enqueue all next</string>
+    <string name="related_enqueue_next">Enqueue related next</string>
+    <string name="channel_enqueue_next">Enqueue channel next</string>
+    <string name="playlist_enqueue_next">Enqueue playlist next</string>
+    <string name="history_enqueue_next">Enqueue history next</string>
     <string name="loading_channel">Loading channel…</string>
     <string name="channel_play_failed">Could not load channel to play</string>
     <string name="feed_group_dialog_select_subscriptions">Select subscriptions</string>

@@ -739,7 +739,7 @@ public final class KeyHelper {
     public static void playChannelInBackground(final Context context,
                                                final int serviceId,
                                                final String url) {
-        fetchChannelStreams(context, serviceId, url, false, false);
+        fetchChannelStreams(context, serviceId, url, false, false, false);
     }
 
     /**
@@ -776,7 +776,7 @@ public final class KeyHelper {
     public static void shuffleChannelInBackground(final Context context,
                                                   final int serviceId,
                                                   final String url) {
-        fetchChannelStreams(context, serviceId, url, false, true);
+        fetchChannelStreams(context, serviceId, url, false, false, true);
     }
 
     /**
@@ -791,13 +791,29 @@ public final class KeyHelper {
     public static void enqueueChannel(final Context context,
                                       final int serviceId,
                                       final String url) {
-        fetchChannelStreams(context, serviceId, url, true, false);
+        fetchChannelStreams(context, serviceId, url, true, false, false);
+    }
+
+    /**
+     * FlipPipe: insert a channel's latest streams right after the
+     * currently playing track instead of appending them. Same fetch
+     * as {@link #playChannelInBackground}.
+     *
+     * @param context   the context to enqueue from
+     * @param serviceId the channel's service id
+     * @param url       the channel url
+     */
+    public static void enqueueChannelNext(final Context context,
+                                          final int serviceId,
+                                          final String url) {
+        fetchChannelStreams(context, serviceId, url, false, true, false);
     }
 
     private static void fetchChannelStreams(final Context context,
                                             final int serviceId,
                                             final String url,
                                             final boolean enqueue,
+                                            final boolean enqueueNext,
                                             final boolean shuffle) {
         final Context appContext = context.getApplicationContext();
         Toast.makeText(appContext, R.string.loading_channel, Toast.LENGTH_SHORT).show();
@@ -823,6 +839,9 @@ public final class KeyHelper {
                                 Toast.LENGTH_SHORT).show();
                     } else if (enqueue) {
                         NavigationHelper.enqueueOnPlayer(appContext,
+                                new SinglePlayQueue(streams, 0));
+                    } else if (enqueueNext) {
+                        NavigationHelper.enqueueNextOnPlayer(appContext,
                                 new SinglePlayQueue(streams, 0));
                     } else if (shuffle) {
                         shufflePlayInBackground(appContext,

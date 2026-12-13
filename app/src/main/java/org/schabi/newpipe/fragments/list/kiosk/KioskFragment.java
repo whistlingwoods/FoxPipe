@@ -51,6 +51,7 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
     private static final int MENU_PLAY_ALL_BACKGROUND = 1000;
     private static final int MENU_ENQUEUE_ALL = 1001;
     private static final int MENU_SHUFFLE_ALL = 1002;
+    private static final int MENU_ENQUEUE_NEXT_ALL = 1003;
 
     @State
     String kioskId = "";
@@ -144,9 +145,15 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
                         R.string.kiosk_enqueue_all)
                 .setIcon(R.drawable.ic_playlist_add)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        // FlipPipe: or insert the whole list right after the
+        // current track.
+        menu.add(0, MENU_ENQUEUE_NEXT_ALL, 2,
+                        R.string.kiosk_enqueue_next)
+                .setIcon(R.drawable.ic_playlist_add)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
         // FlipPipe: or shuffle-play the whole list, like 9 on a play
         // button.
-        menu.add(0, MENU_SHUFFLE_ALL, 2,
+        menu.add(0, MENU_SHUFFLE_ALL, 3,
                         R.string.kiosk_shuffle_background)
                 .setIcon(R.drawable.ic_shuffle)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
@@ -156,6 +163,7 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
     public boolean onOptionsItemSelected(@NonNull final MenuItem item) {
         if (item.getItemId() == MENU_PLAY_ALL_BACKGROUND
                 || item.getItemId() == MENU_ENQUEUE_ALL
+                || item.getItemId() == MENU_ENQUEUE_NEXT_ALL
                 || item.getItemId() == MENU_SHUFFLE_ALL) {
             final List<StreamInfoItem> streams = infoListAdapter.getItemsList().stream()
                     .filter(StreamInfoItem.class::isInstance)
@@ -164,6 +172,9 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
             if (!streams.isEmpty()) {
                 if (item.getItemId() == MENU_ENQUEUE_ALL) {
                     NavigationHelper.enqueueOnPlayer(requireContext(),
+                            new SinglePlayQueue(streams, 0));
+                } else if (item.getItemId() == MENU_ENQUEUE_NEXT_ALL) {
+                    NavigationHelper.enqueueNextOnPlayer(requireContext(),
                             new SinglePlayQueue(streams, 0));
                 } else if (item.getItemId() == MENU_SHUFFLE_ALL) {
                     KeyHelper.shufflePlayInBackground(requireContext(),

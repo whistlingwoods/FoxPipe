@@ -123,6 +123,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     private static final int MENU_PLAY_RESULTS_BACKGROUND = 1000;
     private static final int MENU_ENQUEUE_RESULTS = 1001;
     private static final int MENU_SHUFFLE_RESULTS = 1002;
+    private static final int MENU_ENQUEUE_NEXT_RESULTS = 1003;
     private final PublishSubject<String> suggestionPublisher = PublishSubject.create();
 
     @State
@@ -482,9 +483,15 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                         R.string.search_enqueue_all)
                 .setIcon(R.drawable.ic_playlist_add)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        // FlipPipe: or insert every loaded result right after the
+        // current track.
+        menu.add(0, MENU_ENQUEUE_NEXT_RESULTS, 2,
+                        R.string.search_enqueue_next)
+                .setIcon(R.drawable.ic_playlist_add)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
         // FlipPipe: or shuffle-play every loaded result, like 9 on a
         // play button.
-        menu.add(0, MENU_SHUFFLE_RESULTS, 2,
+        menu.add(0, MENU_SHUFFLE_RESULTS, 3,
                         R.string.search_shuffle_background)
                 .setIcon(R.drawable.ic_shuffle)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
@@ -546,6 +553,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     public boolean onOptionsItemSelected(@NonNull final MenuItem item) {
         if (item.getItemId() == MENU_PLAY_RESULTS_BACKGROUND
                 || item.getItemId() == MENU_ENQUEUE_RESULTS
+                || item.getItemId() == MENU_ENQUEUE_NEXT_RESULTS
                 || item.getItemId() == MENU_SHUFFLE_RESULTS) {
             final List<StreamInfoItem> streams = infoListAdapter.getItemsList().stream()
                     .filter(StreamInfoItem.class::isInstance)
@@ -554,6 +562,9 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
             if (!streams.isEmpty()) {
                 if (item.getItemId() == MENU_ENQUEUE_RESULTS) {
                     NavigationHelper.enqueueOnPlayer(requireContext(),
+                            new SinglePlayQueue(streams, 0));
+                } else if (item.getItemId() == MENU_ENQUEUE_NEXT_RESULTS) {
+                    NavigationHelper.enqueueNextOnPlayer(requireContext(),
                             new SinglePlayQueue(streams, 0));
                 } else if (item.getItemId() == MENU_SHUFFLE_RESULTS) {
                     KeyHelper.shufflePlayInBackground(requireContext(),
