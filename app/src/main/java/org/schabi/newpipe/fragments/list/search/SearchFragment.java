@@ -70,11 +70,13 @@ import org.schabi.newpipe.extractor.search.SearchExtractor;
 import org.schabi.newpipe.extractor.search.SearchInfo;
 import org.schabi.newpipe.extractor.services.peertube.linkHandler.PeertubeSearchQueryHandlerFactory;
 import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory;
+import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.fragments.BackPressable;
 import org.schabi.newpipe.fragments.list.BaseListFragment;
 import org.schabi.newpipe.ktx.AnimationType;
 import org.schabi.newpipe.ktx.ExceptionUtils;
 import org.schabi.newpipe.local.history.HistoryRecordManager;
+import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 import org.schabi.newpipe.settings.NewPipeSettings;
 import org.schabi.newpipe.util.Constants;
 import org.schabi.newpipe.util.ExtractorHelper;
@@ -115,6 +117,10 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
      * to fetch/show the suggestions, in milliseconds.
      */
     private static final int SUGGESTIONS_DEBOUNCE = 120; //ms
+
+    // FlipPipe: menu id for playing all search results; the content
+    // filter items below use small sequential ids starting at 0.
+    private static final int MENU_PLAY_RESULTS_BACKGROUND = 1000;
     private final PublishSubject<String> suggestionPublisher = PublishSubject.create();
 
     @State
@@ -461,6 +467,14 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
             supportActionBar.setDisplayHomeAsUpEnabled(true);
         }
 
+        // FlipPipe: play every loaded search result as a background
+        // queue, like Play All on a playlist; results could only be
+        // opened one at a time before.
+        menu.add(0, MENU_PLAY_RESULTS_BACKGROUND, 0,
+                        R.string.search_play_all_background)
+                .setIcon(R.drawable.ic_playlist_play)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+
         int itemId = 0;
         boolean isFirstItem = true;
         final Context c = getContext();
@@ -516,6 +530,17 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
 
     @Override
     public boolean onOptionsItemSelected(@NonNull final MenuItem item) {
+        if (item.getItemId() == MENU_PLAY_RESULTS_BACKGROUND) {
+            final List<StreamInfoItem> streams = infoListAdapter.getItemsList().stream()
+                    .filter(StreamInfoItem.class::isInstance)
+                    .map(StreamInfoItem.class::cast)
+                    .collect(Collectors.toList());
+            if (!streams.isEmpty()) {
+                NavigationHelper.playOnBackgroundPlayer(requireContext(),
+                        new SinglePlayQueue(streams, 0), false);
+            }
+            return true;
+        }
         final var filter = Collections.singletonList(menuItemToFilterName.get(item.getItemId()));
         changeContentFilter(item, filter);
         return true;
