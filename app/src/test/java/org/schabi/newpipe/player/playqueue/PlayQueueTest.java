@@ -185,6 +185,53 @@ public class PlayQueueTest {
         }
     }
 
+    public static class RemoveDuplicatesTests {
+        @Test
+        public void keepsFirstCopyOfEach() {
+            final PlayQueue queue = makePlayQueue(0, List.of(
+                    makeItemWithUrl("URL_0"),
+                    makeItemWithUrl("URL_1"),
+                    makeItemWithUrl("URL_0"),
+                    makeItemWithUrl("URL_2"),
+                    makeItemWithUrl("URL_1")));
+            assertEquals(2, queue.removeDuplicates());
+            assertEquals(3, queue.size());
+            assertEquals(0, queue.getIndex());
+            assertEquals("URL_0",
+                    Objects.requireNonNull(queue.getItem(0)).getUrl());
+            assertEquals("URL_1",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+        }
+
+        @Test
+        public void keepsPlayingCopyOverEarlierCopy() {
+            final PlayQueueItem playing = makeItemWithUrl("URL_0");
+            final PlayQueue queue = makePlayQueue(2, List.of(
+                    makeItemWithUrl("URL_0"),
+                    makeItemWithUrl("URL_1"),
+                    playing,
+                    makeItemWithUrl("URL_0")));
+            assertEquals(2, queue.removeDuplicates());
+            assertEquals(2, queue.size());
+            assertEquals(1, queue.getIndex());
+            assertSame(playing, queue.getItem());
+            assertEquals("URL_1",
+                    Objects.requireNonNull(queue.getItem(0)).getUrl());
+        }
+
+        @Test
+        public void noDuplicatesRemovesNothing() {
+            final PlayQueue queue = makePlayQueue(1, List.of(
+                    makeItemWithUrl("URL_0"),
+                    makeItemWithUrl("URL_1")));
+            assertEquals(0, queue.removeDuplicates());
+            assertEquals(2, queue.size());
+            assertEquals(1, queue.getIndex());
+        }
+    }
+
     public static class EqualsTests {
         private final PlayQueueItem item1 = makeItemWithUrl("URL_1");
         private final PlayQueueItem item2 = makeItemWithUrl("URL_2");

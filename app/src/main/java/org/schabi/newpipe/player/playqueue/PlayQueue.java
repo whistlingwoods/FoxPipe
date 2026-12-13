@@ -16,7 +16,9 @@ import org.schabi.newpipe.player.playqueue.PlayQueueEvent.SelectEvent;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
@@ -370,6 +372,58 @@ public abstract class PlayQueue implements Serializable {
         if (getItem() != null) {
             history.add(getItem());
         }
+    }
+
+    /**
+     * Removes duplicate items, keeping the first copy of each stream.
+     * FlipPipe: enqueueing whole lists that overlap (a channel after
+     * its playlist, the feed twice) filled the queue with repeats, and
+     * removing them meant pressing Del on every repeat. The currently
+     * playing copy is always the one kept for its stream, even when an
+     * earlier copy exists, so playback is never interrupted. Each
+     * removal emits its own {@link RemoveEvent}, exactly as removing
+     * the items one by one would.
+     *
+     * @return how many duplicate items were removed
+     */
+    public synchronized int removeDuplicates() {
+        if (size() <= 1) {
+            return 0;
+        }
+        final int currentIndex = getIndex();
+        final PlayQueueItem current = getItem();
+        final Set<String> seen = new HashSet<>();
+        if (current != null) {
+            seen.add(current.getServiceId() + "\n" + current.getUrl());
+        }
+        final List<Integer> duplicates = new ArrayList<>();
+        for (int i = 0; i < size(); i++) {
+            if (i == currentIndex) {
+                continue;
+            }
+            final PlayQueueItem item = streams.get(i);
+            if (!seen.add(item.getServiceId() + "\n" + item.getUrl())) {
+                duplicates.add(i);
+            }
+        }
+        for (int i = duplicates.size() - 1; i >= 0; i--) {
+            remove(duplicates.get(i));
+        }
+        if (!duplicates.isEmpty()) {
+            // Each one-by-one removal appends the current item to the
+            // history again; collapse those repeats so previous()
+            // does not "go back" to the track already playing.
+            final List<PlayQueueItem> collapsed = new ArrayList<>();
+            for (final PlayQueueItem item : history) {
+                if (collapsed.isEmpty()
+                        || collapsed.get(collapsed.size() - 1) != item) {
+                    collapsed.add(item);
+                }
+            }
+            history.clear();
+            history.addAll(collapsed);
+        }
+        return duplicates.size();
     }
 
     /**

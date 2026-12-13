@@ -157,6 +157,9 @@ public final class PlayQueueActivity extends AppCompatActivity
         } else if (itemId == R.id.action_clear_queue) {
             openClearQueueDialog();
             return true;
+        } else if (itemId == R.id.action_remove_duplicates) {
+            openRemoveDuplicatesDialog();
+            return true;
         } else if (itemId == R.id.action_append_playlist) {
             PlaylistDialog.showForPlayQueue(player, getSupportFragmentManager());
             return true;
@@ -214,6 +217,37 @@ public final class PlayQueueActivity extends AppCompatActivity
                 .setPositiveButton(R.string.clear,
                         (dialog, i) -> player.getPlayQueue()
                                 .removeAllExceptCurrent())
+                .setNegativeButton(R.string.cancel, null)
+                .show(), DialogInterface.BUTTON_NEGATIVE);
+    }
+
+    private void openRemoveDuplicatesDialog() {
+        if (player == null || player.getPlayQueue() == null
+                || player.getPlayQueue().size() <= 1) {
+            return;
+        }
+        if (!player.getPlayQueue().isComplete()) {
+            // Deduplicating a queue that is still fetching its playlist
+            // would miss the part that has not arrived yet.
+            Toast.makeText(this, R.string.queue_still_loading,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // FlipPipe: focus Cancel, so Center cannot remove tracks
+        // by accident.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(this)
+                .setTitle(R.string.remove_duplicates)
+                .setMessage(R.string.remove_duplicates_queue_message)
+                .setPositiveButton(R.string.remove, (dialog, i) -> {
+                    final int removed = player.getPlayQueue()
+                            .removeDuplicates();
+                    Toast.makeText(this, removed > 0
+                                    ? getString(R.string.duplicates_removed,
+                                            removed)
+                                    : getString(
+                                            R.string.no_duplicates_in_queue),
+                            Toast.LENGTH_SHORT).show();
+                })
                 .setNegativeButton(R.string.cancel, null)
                 .show(), DialogInterface.BUTTON_NEGATIVE);
     }

@@ -190,6 +190,9 @@
     <string name="clear_queue_keep_current">Clear queue (keep current)</string>
     <string name="clear_queue_keep_current_message">Remove every track except the one playing now?</string>
     <string name="queue_still_loading">Queue is still loading</string>
+    <string name="remove_duplicates_queue_message">Remove every duplicate track, keeping the first copy of each and the track playing now?</string>
+    <string name="duplicates_removed">%d duplicate(s) removed</string>
+    <string name="no_duplicates_in_queue">No duplicates in queue</string>
     <string name="best_resolution">Best resolution</string>
     <string name="undo">Undo</string>
     <string name="file_deleted">File deleted</string>
