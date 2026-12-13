@@ -85,6 +85,7 @@ object PlayButtonHelper {
                     event.repeatCount == 0
                 when {
                     KeyHelper.isContextKey(keyCode, event) -> view.performLongClick()
+
                     isShuffleKey -> {
                         val queue = fragment.getPlayQueue()
                         if (queue.size() > 1) {
@@ -98,6 +99,7 @@ object PlayButtonHelper {
                         NavigationHelper.playOnBackgroundPlayer(activity, queue, false)
                         true
                     }
+
                     else -> false
                 }
             }

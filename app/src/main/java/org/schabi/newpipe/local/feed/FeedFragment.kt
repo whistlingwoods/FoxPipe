@@ -76,6 +76,7 @@ import org.schabi.newpipe.ktx.slideUp
 import org.schabi.newpipe.local.feed.item.StreamItem
 import org.schabi.newpipe.local.feed.service.FeedLoadService
 import org.schabi.newpipe.local.subscription.SubscriptionManager
+import org.schabi.newpipe.player.playqueue.SinglePlayQueue
 import org.schabi.newpipe.util.DeviceUtils
 import org.schabi.newpipe.util.KeyHelper
 import org.schabi.newpipe.util.Localization
@@ -266,6 +267,21 @@ class FeedFragment : BaseStateFragment<FeedState>() {
             return true
         } else if (item.itemId == R.id.menu_item_feed_toggle_played_items) {
             showStreamVisibilityDialog()
+        } else if (item.itemId == R.id.menu_item_feed_play_all_background) {
+            // FlipPipe: play the whole feed as a background queue, in
+            // feed order, like Play All on a playlist.
+            val items = (0 until groupAdapter.itemCount).mapNotNull { position ->
+                (groupAdapter.getItem(position) as? StreamItem)
+                    ?.streamWithState?.stream?.toStreamInfoItem()
+            }
+            if (items.isNotEmpty()) {
+                NavigationHelper.playOnBackgroundPlayer(
+                    requireContext(),
+                    SinglePlayQueue(items, 0),
+                    false
+                )
+            }
+            return true
         }
 
         return super.onOptionsItemSelected(item)

@@ -2,6 +2,15 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
+    <!-- FlipPipe: play the whole feed as a background queue, like
+         Play All on a playlist; the feed had no play-all at all. -->
+    <item
+        android:id="@+id/menu_item_feed_play_all_background"
+        android:orderInCategory="0"
+        android:icon="@drawable/ic_playlist_play"
+        android:title="@string/feed_play_all_background"
+        app:showAsAction="ifRoom" />
+
     <!-- FlipPipe: pull-to-refresh is touch-only, so the feed also
          refreshes from this toolbar item, reachable by D-pad. -->
     <item
