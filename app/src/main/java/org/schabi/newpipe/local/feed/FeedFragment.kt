@@ -267,19 +267,29 @@ class FeedFragment : BaseStateFragment<FeedState>() {
             return true
         } else if (item.itemId == R.id.menu_item_feed_toggle_played_items) {
             showStreamVisibilityDialog()
-        } else if (item.itemId == R.id.menu_item_feed_play_all_background) {
+        } else if (item.itemId == R.id.menu_item_feed_play_all_background ||
+            item.itemId == R.id.menu_item_feed_enqueue_all
+        ) {
             // FlipPipe: play the whole feed as a background queue, in
-            // feed order, like Play All on a playlist.
+            // feed order, like Play All on a playlist; or append it
+            // to the current queue instead of replacing it.
             val items = (0 until groupAdapter.itemCount).mapNotNull { position ->
                 (groupAdapter.getItem(position) as? StreamItem)
                     ?.streamWithState?.stream?.toStreamInfoItem()
             }
             if (items.isNotEmpty()) {
-                NavigationHelper.playOnBackgroundPlayer(
-                    requireContext(),
-                    SinglePlayQueue(items, 0),
-                    false
-                )
+                if (item.itemId == R.id.menu_item_feed_enqueue_all) {
+                    NavigationHelper.enqueueOnPlayer(
+                        requireContext(),
+                        SinglePlayQueue(items, 0)
+                    )
+                } else {
+                    NavigationHelper.playOnBackgroundPlayer(
+                        requireContext(),
+                        SinglePlayQueue(items, 0),
+                        false
+                    )
+                }
             }
             return true
         }

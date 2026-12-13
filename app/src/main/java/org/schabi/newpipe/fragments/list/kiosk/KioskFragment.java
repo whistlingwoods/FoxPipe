@@ -48,6 +48,7 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
     // FlipPipe: menu id for playing the whole kiosk list; no other
     // menu items are added here, and activity items use R.id values.
     private static final int MENU_PLAY_ALL_BACKGROUND = 1000;
+    private static final int MENU_ENQUEUE_ALL = 1001;
 
     @State
     String kioskId = "";
@@ -135,18 +136,30 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
                         R.string.kiosk_play_all_background)
                 .setIcon(R.drawable.ic_playlist_play)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        // FlipPipe: or append the whole list to the current queue
+        // instead of replacing it.
+        menu.add(0, MENU_ENQUEUE_ALL, 1,
+                        R.string.kiosk_enqueue_all)
+                .setIcon(R.drawable.ic_playlist_add)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
     }
 
     @Override
     public boolean onOptionsItemSelected(@NonNull final MenuItem item) {
-        if (item.getItemId() == MENU_PLAY_ALL_BACKGROUND) {
+        if (item.getItemId() == MENU_PLAY_ALL_BACKGROUND
+                || item.getItemId() == MENU_ENQUEUE_ALL) {
             final List<StreamInfoItem> streams = infoListAdapter.getItemsList().stream()
                     .filter(StreamInfoItem.class::isInstance)
                     .map(StreamInfoItem.class::cast)
                     .collect(Collectors.toList());
             if (!streams.isEmpty()) {
-                NavigationHelper.playOnBackgroundPlayer(requireContext(),
-                        new SinglePlayQueue(streams, 0), false);
+                if (item.getItemId() == MENU_ENQUEUE_ALL) {
+                    NavigationHelper.enqueueOnPlayer(requireContext(),
+                            new SinglePlayQueue(streams, 0));
+                } else {
+                    NavigationHelper.playOnBackgroundPlayer(requireContext(),
+                            new SinglePlayQueue(streams, 0), false);
+                }
             }
             return true;
         }

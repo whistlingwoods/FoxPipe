@@ -121,6 +121,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     // FlipPipe: menu id for playing all search results; the content
     // filter items below use small sequential ids starting at 0.
     private static final int MENU_PLAY_RESULTS_BACKGROUND = 1000;
+    private static final int MENU_ENQUEUE_RESULTS = 1001;
     private final PublishSubject<String> suggestionPublisher = PublishSubject.create();
 
     @State
@@ -474,6 +475,12 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                         R.string.search_play_all_background)
                 .setIcon(R.drawable.ic_playlist_play)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        // FlipPipe: or append every loaded result to the current
+        // queue instead of replacing it.
+        menu.add(0, MENU_ENQUEUE_RESULTS, 1,
+                        R.string.search_enqueue_all)
+                .setIcon(R.drawable.ic_playlist_add)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
 
         int itemId = 0;
         boolean isFirstItem = true;
@@ -530,14 +537,20 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
 
     @Override
     public boolean onOptionsItemSelected(@NonNull final MenuItem item) {
-        if (item.getItemId() == MENU_PLAY_RESULTS_BACKGROUND) {
+        if (item.getItemId() == MENU_PLAY_RESULTS_BACKGROUND
+                || item.getItemId() == MENU_ENQUEUE_RESULTS) {
             final List<StreamInfoItem> streams = infoListAdapter.getItemsList().stream()
                     .filter(StreamInfoItem.class::isInstance)
                     .map(StreamInfoItem.class::cast)
                     .collect(Collectors.toList());
             if (!streams.isEmpty()) {
-                NavigationHelper.playOnBackgroundPlayer(requireContext(),
-                        new SinglePlayQueue(streams, 0), false);
+                if (item.getItemId() == MENU_ENQUEUE_RESULTS) {
+                    NavigationHelper.enqueueOnPlayer(requireContext(),
+                            new SinglePlayQueue(streams, 0));
+                } else {
+                    NavigationHelper.playOnBackgroundPlayer(requireContext(),
+                            new SinglePlayQueue(streams, 0), false);
+                }
             }
             return true;
         }

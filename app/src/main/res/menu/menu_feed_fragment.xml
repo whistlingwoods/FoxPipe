@@ -11,18 +11,27 @@
         android:title="@string/feed_play_all_background"
         app:showAsAction="ifRoom" />
 
+    <!-- FlipPipe: append the whole feed to the current queue
+         instead of replacing it, like Menu/* on a play button. -->
+    <item
+        android:id="@+id/menu_item_feed_enqueue_all"
+        android:orderInCategory="1"
+        android:icon="@drawable/ic_playlist_add"
+        android:title="@string/feed_enqueue_all"
+        app:showAsAction="ifRoom" />
+
     <!-- FlipPipe: pull-to-refresh is touch-only, so the feed also
          refreshes from this toolbar item, reachable by D-pad. -->
     <item
         android:id="@+id/menu_item_feed_refresh"
-        android:orderInCategory="1"
+        android:orderInCategory="2"
         android:icon="@drawable/ic_refresh"
         android:title="@string/feed_refresh"
         app:showAsAction="ifRoom" />
 
     <item
         android:id="@+id/menu_item_feed_toggle_played_items"
-        android:orderInCategory="2"
+        android:orderInCategory="3"
         android:icon="@drawable/ic_visibility_on"
         android:title="@string/feed_show_hide_streams"
         app:showAsAction="ifRoom" />
