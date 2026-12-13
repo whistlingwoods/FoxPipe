@@ -166,6 +166,9 @@ public final class PlayQueueActivity extends AppCompatActivity
         } else if (itemId == R.id.action_reverse_upcoming) {
             reverseUpcoming();
             return true;
+        } else if (itemId == R.id.action_sort_upcoming) {
+            openSortUpcomingDialog();
+            return true;
         } else if (itemId == R.id.action_append_playlist) {
             PlaylistDialog.showForPlayQueue(player, getSupportFragmentManager());
             return true;
@@ -305,6 +308,38 @@ public final class PlayQueueActivity extends AppCompatActivity
                         ? getString(R.string.upcoming_reversed, reversed)
                         : getString(R.string.no_upcoming_to_reverse),
                 Toast.LENGTH_SHORT).show();
+    }
+
+    private void openSortUpcomingDialog() {
+        if (player == null || player.getPlayQueue() == null) {
+            return;
+        }
+        if (!player.getPlayQueue().isComplete()) {
+            // Sorting a queue that is still fetching its playlist
+            // would only sort the loaded part; the rest would be
+            // appended after it in the original order.
+            Toast.makeText(this, R.string.queue_still_loading,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // FlipPipe: focus Cancel, so Center cannot lose the queue
+        // order by accident; unlike reversing, sorting cannot be
+        // undone by doing it again.
+        KeyHelper.focusDialogButton(new AlertDialog.Builder(this)
+                .setTitle(R.string.sort_upcoming)
+                .setMessage(R.string.sort_upcoming_message)
+                .setPositiveButton(R.string.sort, (dialog, i) -> {
+                    final int sorted = player.getPlayQueue()
+                            .sortUpcomingByTitle();
+                    Toast.makeText(this, sorted > 0
+                                    ? getString(R.string.upcoming_sorted,
+                                            sorted)
+                                    : getString(
+                                            R.string.upcoming_already_sorted),
+                            Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show(), DialogInterface.BUTTON_NEGATIVE);
     }
 
     @Override

@@ -200,6 +200,10 @@
     <string name="reverse_upcoming">Reverse upcoming tracks</string>
     <string name="upcoming_reversed">%d upcoming track(s) reversed</string>
     <string name="no_upcoming_to_reverse">No upcoming tracks to reverse</string>
+    <string name="sort_upcoming">Sort upcoming tracks by title</string>
+    <string name="sort_upcoming_message">Sort every track after the one playing now alphabetically by title? The current order cannot be restored.</string>
+    <string name="upcoming_sorted">%d upcoming track(s) sorted by title</string>
+    <string name="upcoming_already_sorted">Upcoming tracks are already sorted</string>
     <string name="best_resolution">Best resolution</string>
     <string name="undo">Undo</string>
     <string name="file_deleted">File deleted</string>

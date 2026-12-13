@@ -16,6 +16,7 @@ import org.schabi.newpipe.player.playqueue.PlayQueueEvent.SelectEvent;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -475,6 +476,54 @@ public abstract class PlayQueue implements Serializable {
         }
         for (int i = 0; i < upcoming - 1; i++) {
             move(size() - 1, getIndex() + 1 + i);
+        }
+        return upcoming;
+    }
+
+    /**
+     * Sorts the items after the currently playing one by title,
+     * case-insensitively, keeping the current and played items where
+     * they are. FlipPipe: a channel or playlist queued whole arrives
+     * in upload order, and finding a track in it by D-pad means
+     * scrolling the whole list; alphabetical upcoming tracks are
+     * findable. The sort is stable, so tracks sharing a title keep
+     * their relative order. Implemented as one {@link #move(int, int)}
+     * per misplaced item, so each {@link MoveEvent} keeps the media
+     * source playlist and the queue list in sync exactly as manual
+     * moves would.
+     *
+     * @return how many upcoming items were sorted, or 0 when there
+     *         were at most one or they were already in title order
+     */
+    public synchronized int sortUpcomingByTitle() {
+        final int start = getIndex() + 1;
+        final int upcoming = size() - start;
+        if (upcoming <= 1) {
+            return 0;
+        }
+        final List<PlayQueueItem> sorted =
+                new ArrayList<>(streams.subList(start, size()));
+        sorted.sort(Comparator.comparing(PlayQueueItem::getTitle,
+                String.CASE_INSENSITIVE_ORDER));
+        boolean alreadySorted = true;
+        for (int i = 0; i < upcoming; i++) {
+            if (streams.get(start + i) != sorted.get(i)) {
+                alreadySorted = false;
+                break;
+            }
+        }
+        if (alreadySorted) {
+            return 0;
+        }
+        for (int i = 0; i < upcoming; i++) {
+            final PlayQueueItem wanted = sorted.get(i);
+            int at = start + i;
+            while (streams.get(at) != wanted) {
+                at++;
+            }
+            if (at != start + i) {
+                move(at, start + i);
+            }
         }
         return upcoming;
     }
