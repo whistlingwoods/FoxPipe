@@ -614,9 +614,16 @@ public class MainActivity extends AppCompatActivity {
         // the like) Menu instead opens the toolbar options menu, so
         // search filters and the other overflow actions have a key path
         // that does not depend on reaching the overflow button by D-pad.
+        // On the main screen the drawer wins the first press, so Menu
+        // again while the drawer is open closes it and opens the options
+        // menu instead: the feed and history tabs live there, and their
+        // overflow actions (toggle played items, clear history) would
+        // otherwise have no key path at all. Back still just closes
+        // the drawer.
         if (keyCode == KeyEvent.KEYCODE_MENU && bottomSheetHiddenOrCollapsed()) {
             if (mainBinding.getRoot().isDrawerOpen(drawerLayoutBinding.navigation)) {
                 mainBinding.getRoot().closeDrawers();
+                openOptionsMenu();
                 return true;
             }
             if (mainBinding.getRoot().getDrawerLockMode(GravityCompat.START)
