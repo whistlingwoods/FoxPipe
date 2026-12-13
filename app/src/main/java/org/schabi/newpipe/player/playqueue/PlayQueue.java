@@ -457,6 +457,29 @@ public abstract class PlayQueue implements Serializable {
     }
 
     /**
+     * Reverses the order of the items after the currently playing one,
+     * which keeps playing where it is. FlipPipe: a newest-first
+     * playlist or channel queued whole plays backwards for a music
+     * queue, and reversing it by hand meant Move up/down on every
+     * track. Implemented as one {@link #move(int, int)} per item, so
+     * each {@link MoveEvent} keeps the media source playlist and the
+     * queue list in sync exactly as manual moves would. Reversing
+     * again restores the original order.
+     *
+     * @return how many upcoming items were reversed
+     */
+    public synchronized int reverseUpcoming() {
+        final int upcoming = size() - getIndex() - 1;
+        if (upcoming <= 1) {
+            return 0;
+        }
+        for (int i = 0; i < upcoming - 1; i++) {
+            move(size() - 1, getIndex() + 1 + i);
+        }
+        return upcoming;
+    }
+
+    /**
      * Report an exception for the item at the current index in order and skip to the next one
      * <p>
      * This is done as a separate event as the underlying manager may have

@@ -261,6 +261,53 @@ public class PlayQueueTest {
         }
     }
 
+    public static class ReverseUpcomingTests {
+        @Test
+        public void reversesOnlyUpcoming() {
+            final List<PlayQueueItem> streams = new ArrayList<>(5);
+            for (int i = 0; i < 5; ++i) {
+                streams.add(makeItemWithUrl("URL_" + i));
+            }
+            final PlayQueue queue = makePlayQueue(1, streams);
+            assertEquals(3, queue.reverseUpcoming());
+            assertEquals(1, queue.getIndex());
+            assertEquals("URL_0",
+                    Objects.requireNonNull(queue.getItem(0)).getUrl());
+            assertEquals("URL_1",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_4",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+            assertEquals("URL_3",
+                    Objects.requireNonNull(queue.getItem(3)).getUrl());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(4)).getUrl());
+        }
+
+        @Test
+        public void reversingTwiceRestoresOrder() {
+            final PlayQueue queue = makePlayQueue(0, List.of(
+                    makeItemWithUrl("URL_0"),
+                    makeItemWithUrl("URL_1"),
+                    makeItemWithUrl("URL_2")));
+            assertEquals(2, queue.reverseUpcoming());
+            assertEquals(2, queue.reverseUpcoming());
+            assertEquals("URL_1",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+            assertEquals("URL_2",
+                    Objects.requireNonNull(queue.getItem(2)).getUrl());
+        }
+
+        @Test
+        public void singleUpcomingReversesNothing() {
+            final PlayQueue queue = makePlayQueue(0, List.of(
+                    makeItemWithUrl("URL_0"),
+                    makeItemWithUrl("URL_1")));
+            assertEquals(0, queue.reverseUpcoming());
+            assertEquals("URL_1",
+                    Objects.requireNonNull(queue.getItem(1)).getUrl());
+        }
+    }
+
     public static class EqualsTests {
         private final PlayQueueItem item1 = makeItemWithUrl("URL_1");
         private final PlayQueueItem item2 = makeItemWithUrl("URL_2");

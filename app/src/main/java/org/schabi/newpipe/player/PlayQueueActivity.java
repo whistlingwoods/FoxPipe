@@ -163,6 +163,9 @@ public final class PlayQueueActivity extends AppCompatActivity
         } else if (itemId == R.id.action_remove_played) {
             openRemovePlayedDialog();
             return true;
+        } else if (itemId == R.id.action_reverse_upcoming) {
+            reverseUpcoming();
+            return true;
         } else if (itemId == R.id.action_append_playlist) {
             PlaylistDialog.showForPlayQueue(player, getSupportFragmentManager());
             return true;
@@ -282,6 +285,26 @@ public final class PlayQueueActivity extends AppCompatActivity
                 })
                 .setNegativeButton(R.string.cancel, null)
                 .show(), DialogInterface.BUTTON_NEGATIVE);
+    }
+
+    private void reverseUpcoming() {
+        if (player == null || player.getPlayQueue() == null) {
+            return;
+        }
+        if (!player.getPlayQueue().isComplete()) {
+            // Reversing a queue that is still fetching its playlist
+            // would only reverse the loaded part; the rest would be
+            // appended after it in the original order.
+            Toast.makeText(this, R.string.queue_still_loading,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // No confirmation: reversing again restores the order.
+        final int reversed = player.getPlayQueue().reverseUpcoming();
+        Toast.makeText(this, reversed > 0
+                        ? getString(R.string.upcoming_reversed, reversed)
+                        : getString(R.string.no_upcoming_to_reverse),
+                Toast.LENGTH_SHORT).show();
     }
 
     @Override

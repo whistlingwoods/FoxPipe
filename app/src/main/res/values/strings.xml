@@ -197,6 +197,9 @@
     <string name="remove_played_message">Remove every track before the one playing now?</string>
     <string name="played_removed">%d played track(s) removed</string>
     <string name="no_played_in_queue">No played tracks to remove</string>
+    <string name="reverse_upcoming">Reverse upcoming tracks</string>
+    <string name="upcoming_reversed">%d upcoming track(s) reversed</string>
+    <string name="no_upcoming_to_reverse">No upcoming tracks to reverse</string>
     <string name="best_resolution">Best resolution</string>
     <string name="undo">Undo</string>
     <string name="file_deleted">File deleted</string>

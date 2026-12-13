@@ -49,6 +49,11 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/action_reverse_upcoming"
+        android:title="@string/reverse_upcoming"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_settings"
         android:orderInCategory="1"
         android:title="@string/settings"
