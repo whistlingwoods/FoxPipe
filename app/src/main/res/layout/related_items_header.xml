@@ -6,6 +6,7 @@
     android:background="?attr/selectableItemBackground">
 
     <org.schabi.newpipe.views.NewPipeTextView
+        android:id="@+id/autoplay_label"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="16dp"
@@ -13,10 +14,10 @@
         android:text="@string/exo_controls_next_description"
         android:textAppearance="?android:attr/textAppearanceMedium"
         android:textSize="13sp"
-        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintBottom_toBottomOf="@+id/autoplay_switch"
         app:layout_constraintEnd_toStartOf="@+id/autoplay_switch"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toTopOf="@+id/autoplay_switch" />
 
     <androidx.appcompat.widget.SwitchCompat
         android:id="@+id/autoplay_switch"
@@ -27,8 +28,24 @@
         android:text="@string/auto_queue_toggle"
         android:textColor="@android:color/tab_indicator_text"
         android:textSize="13sp"
-        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- FlipPipe: queue every related stream on the background player;
+         related items could only be opened one at a time before. -->
+    <androidx.appcompat.widget.AppCompatButton
+        android:id="@+id/play_related_background"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:focusable="true"
+        android:foreground="?attr/focused_selector"
+        android:text="@string/related_play_all_background"
+        android:textSize="13sp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/autoplay_switch" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

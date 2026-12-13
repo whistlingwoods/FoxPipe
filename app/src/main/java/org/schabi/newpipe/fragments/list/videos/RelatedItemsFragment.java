@@ -24,9 +24,13 @@ import org.schabi.newpipe.fragments.list.BaseListInfoFragment;
 import org.schabi.newpipe.info_list.ItemViewMode;
 import org.schabi.newpipe.info_list.dialog.InfoItemDialog;
 import org.schabi.newpipe.ktx.ViewUtils;
+import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
+import org.schabi.newpipe.util.NavigationHelper;
 
 import java.io.Serializable;
+import java.util.List;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 import io.reactivex.rxjava3.core.Single;
 
@@ -85,6 +89,23 @@ public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, Related
         headerBinding.autoplaySwitch.setOnCheckedChangeListener((compoundButton, b) ->
                 PreferenceManager.getDefaultSharedPreferences(requireContext()).edit()
                         .putBoolean(getString(R.string.auto_queue_key), b).apply());
+
+        // FlipPipe: play every related stream as a background queue,
+        // like Play All on a playlist; related items could only be
+        // opened one at a time before.
+        headerBinding.playRelatedBackground.setOnClickListener(view -> {
+            if (infoListAdapter == null) {
+                return;
+            }
+            final List<StreamInfoItem> streams = infoListAdapter.getItemsList().stream()
+                    .filter(StreamInfoItem.class::isInstance)
+                    .map(StreamInfoItem.class::cast)
+                    .collect(Collectors.toList());
+            if (!streams.isEmpty()) {
+                NavigationHelper.playOnBackgroundPlayer(requireContext(),
+                        new SinglePlayQueue(streams, 0), false);
+            }
+        });
 
         return headerBinding::getRoot;
     }
