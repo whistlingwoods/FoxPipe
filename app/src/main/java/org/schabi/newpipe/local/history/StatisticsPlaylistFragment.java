@@ -35,6 +35,7 @@ import org.schabi.newpipe.local.BaseLocalListFragment;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 import org.schabi.newpipe.settings.HistorySettingsFragment;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.OnClickGesture;
 import org.schabi.newpipe.util.PlayButtonHelper;
@@ -175,13 +176,17 @@ public class StatisticsPlaylistFragment
     @Override
     public boolean onOptionsItemSelected(final MenuItem item) {
         if (item.getItemId() == R.id.menu_item_history_play_all_background
-                || item.getItemId() == R.id.menu_item_history_enqueue_all) {
+                || item.getItemId() == R.id.menu_item_history_enqueue_all
+                || item.getItemId() == R.id.menu_item_history_shuffle_background) {
             // FlipPipe: whole history list from the menu, in list
             // order; enqueue appends instead of replacing the queue.
             final PlayQueue queue = getPlayQueue();
             if (queue.size() > 0) {
                 if (item.getItemId() == R.id.menu_item_history_enqueue_all) {
                     NavigationHelper.enqueueOnPlayer(requireContext(), queue);
+                } else if (item.getItemId()
+                        == R.id.menu_item_history_shuffle_background) {
+                    KeyHelper.shufflePlayInBackground(requireContext(), queue);
                 } else {
                     NavigationHelper.playOnBackgroundPlayer(requireContext(), queue, false);
                 }

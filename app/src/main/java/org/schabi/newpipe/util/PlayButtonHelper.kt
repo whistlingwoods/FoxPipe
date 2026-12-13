@@ -12,7 +12,6 @@ import android.view.View.OnLongClickListener
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.preference.PreferenceManager
-import kotlin.random.Random
 import org.schabi.newpipe.R
 import org.schabi.newpipe.databinding.PlaylistControlBinding
 import org.schabi.newpipe.fragments.list.playlist.PlaylistControlViewHolder
@@ -87,16 +86,7 @@ object PlayButtonHelper {
                     KeyHelper.isContextKey(keyCode, event) -> view.performLongClick()
 
                     isShuffleKey -> {
-                        val queue = fragment.getPlayQueue()
-                        if (queue.size() > 1) {
-                            queue.setIndex(Random.nextInt(queue.size()))
-                        }
-                        queue.shuffle()
-                        PreferenceManager.getDefaultSharedPreferences(activity)
-                            .edit()
-                            .putBoolean(activity.getString(R.string.shuffle_mode_key), true)
-                            .apply()
-                        NavigationHelper.playOnBackgroundPlayer(activity, queue, false)
+                        KeyHelper.shufflePlayInBackground(activity, fragment.getPlayQueue())
                         true
                     }
 

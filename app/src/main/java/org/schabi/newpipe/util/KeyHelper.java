@@ -19,6 +19,7 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
+import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.snackbar.Snackbar;
@@ -36,9 +37,11 @@ import org.schabi.newpipe.local.playlist.LocalPlaylistManager;
 import org.schabi.newpipe.player.PlayerType;
 import org.schabi.newpipe.player.helper.PlayerHolder;
 import org.schabi.newpipe.player.playqueue.PlaylistPlayQueue;
+import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 import java.util.function.BooleanSupplier;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.core.Single;
@@ -736,7 +739,44 @@ public final class KeyHelper {
     public static void playChannelInBackground(final Context context,
                                                final int serviceId,
                                                final String url) {
-        fetchChannelStreams(context, serviceId, url, false);
+        fetchChannelStreams(context, serviceId, url, false, false);
+    }
+
+    /**
+     * FlipPipe: shuffle-play a whole list in the background, starting
+     * at a random track. The shuffle mode preference is set so the
+     * player shows shuffle on and 9 there unshuffles back to list
+     * order. Shared by the play buttons' 9 key and the Shuffle menu
+     * items on whole-list screens.
+     *
+     * @param context the context to play from
+     * @param queue   the whole-list queue to shuffle-play
+     */
+    public static void shufflePlayInBackground(final Context context,
+                                               final PlayQueue queue) {
+        if (queue.size() > 1) {
+            queue.setIndex(new Random().nextInt(queue.size()));
+        }
+        queue.shuffle();
+        PreferenceManager.getDefaultSharedPreferences(context)
+                .edit()
+                .putBoolean(context.getString(R.string.shuffle_mode_key), true)
+                .apply();
+        NavigationHelper.playOnBackgroundPlayer(context, queue, false);
+    }
+
+    /**
+     * FlipPipe: shuffle-play a channel's latest streams in the
+     * background. Same fetch as {@link #playChannelInBackground}.
+     *
+     * @param context   the context to play from
+     * @param serviceId the channel's service id
+     * @param url       the channel url
+     */
+    public static void shuffleChannelInBackground(final Context context,
+                                                  final int serviceId,
+                                                  final String url) {
+        fetchChannelStreams(context, serviceId, url, false, true);
     }
 
     /**
@@ -751,13 +791,14 @@ public final class KeyHelper {
     public static void enqueueChannel(final Context context,
                                       final int serviceId,
                                       final String url) {
-        fetchChannelStreams(context, serviceId, url, true);
+        fetchChannelStreams(context, serviceId, url, true, false);
     }
 
     private static void fetchChannelStreams(final Context context,
                                             final int serviceId,
                                             final String url,
-                                            final boolean enqueue) {
+                                            final boolean enqueue,
+                                            final boolean shuffle) {
         final Context appContext = context.getApplicationContext();
         Toast.makeText(appContext, R.string.loading_channel, Toast.LENGTH_SHORT).show();
         ExtractorHelper.getChannelInfo(serviceId, url, false)
@@ -782,6 +823,9 @@ public final class KeyHelper {
                                 Toast.LENGTH_SHORT).show();
                     } else if (enqueue) {
                         NavigationHelper.enqueueOnPlayer(appContext,
+                                new SinglePlayQueue(streams, 0));
+                    } else if (shuffle) {
+                        shufflePlayInBackground(appContext,
                                 new SinglePlayQueue(streams, 0));
                     } else {
                         NavigationHelper.playOnBackgroundPlayer(appContext,

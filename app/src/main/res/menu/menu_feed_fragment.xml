@@ -20,18 +20,27 @@
         android:title="@string/feed_enqueue_all"
         app:showAsAction="ifRoom" />
 
+    <!-- FlipPipe: shuffle-play the whole list in the background,
+         like 9 on a play button. -->
+    <item
+        android:id="@+id/menu_item_feed_shuffle_background"
+        android:icon="@drawable/ic_shuffle"
+        android:orderInCategory="2"
+        android:title="@string/feed_shuffle_background"
+        app:showAsAction="ifRoom" />
+
     <!-- FlipPipe: pull-to-refresh is touch-only, so the feed also
          refreshes from this toolbar item, reachable by D-pad. -->
     <item
         android:id="@+id/menu_item_feed_refresh"
-        android:orderInCategory="2"
+        android:orderInCategory="3"
         android:icon="@drawable/ic_refresh"
         android:title="@string/feed_refresh"
         app:showAsAction="ifRoom" />
 
     <item
         android:id="@+id/menu_item_feed_toggle_played_items"
-        android:orderInCategory="3"
+        android:orderInCategory="4"
         android:icon="@drawable/ic_visibility_on"
         android:title="@string/feed_show_hide_streams"
         app:showAsAction="ifRoom" />
@@ -40,6 +49,6 @@
         android:id="@+id/menu_item_feed_help"
         android:icon="@drawable/ic_help"
         android:title="@string/fast_mode"
-        android:orderInCategory="4"
+        android:orderInCategory="5"
         app:showAsAction="ifRoom" />
 </menu>

@@ -102,6 +102,7 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
     // items use R.id values, so this cannot collide with them.
     private static final int MENU_PLAY_CHANNEL_BACKGROUND = 1001;
     private static final int MENU_ENQUEUE_CHANNEL = 1002;
+    private static final int MENU_SHUFFLE_CHANNEL = 1003;
 
     private MenuItem menuRssButton;
     private MenuItem menuNotifyButton;
@@ -163,6 +164,12 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
                                     R.string.channel_enqueue_all)
                             .setIcon(R.drawable.ic_playlist_add)
                             .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+                    // FlipPipe: or shuffle-play the channel's latest
+                    // streams, like 9 on a play button.
+                    menu.add(0, MENU_SHUFFLE_CHANNEL, 2,
+                                    R.string.channel_shuffle_background)
+                            .setIcon(R.drawable.ic_shuffle)
+                            .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
 
                     if (DEBUG) {
                         Log.d(TAG, "onCreateOptionsMenu() called with: "
@@ -191,6 +198,9 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
                                 serviceId, url);
                     } else if (itemId == MENU_ENQUEUE_CHANNEL) {
                         KeyHelper.enqueueChannel(requireContext(),
+                                serviceId, url);
+                    } else if (itemId == MENU_SHUFFLE_CHANNEL) {
+                        KeyHelper.shuffleChannelInBackground(requireContext(),
                                 serviceId, url);
                     } else if (itemId == R.id.action_settings) {
                         NavigationHelper.openSettings(requireContext());

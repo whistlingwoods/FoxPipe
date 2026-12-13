@@ -268,7 +268,8 @@ class FeedFragment : BaseStateFragment<FeedState>() {
         } else if (item.itemId == R.id.menu_item_feed_toggle_played_items) {
             showStreamVisibilityDialog()
         } else if (item.itemId == R.id.menu_item_feed_play_all_background ||
-            item.itemId == R.id.menu_item_feed_enqueue_all
+            item.itemId == R.id.menu_item_feed_enqueue_all ||
+            item.itemId == R.id.menu_item_feed_shuffle_background
         ) {
             // FlipPipe: play the whole feed as a background queue, in
             // feed order, like Play All on a playlist; or append it
@@ -280,6 +281,11 @@ class FeedFragment : BaseStateFragment<FeedState>() {
             if (items.isNotEmpty()) {
                 if (item.itemId == R.id.menu_item_feed_enqueue_all) {
                     NavigationHelper.enqueueOnPlayer(
+                        requireContext(),
+                        SinglePlayQueue(items, 0)
+                    )
+                } else if (item.itemId == R.id.menu_item_feed_shuffle_background) {
+                    KeyHelper.shufflePlayInBackground(
                         requireContext(),
                         SinglePlayQueue(items, 0)
                     )

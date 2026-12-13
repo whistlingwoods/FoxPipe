@@ -20,6 +20,15 @@
         android:title="@string/playlist_enqueue_all"
         app:showAsAction="ifRoom" />
 
+<!-- FlipPipe: shuffle-play the whole list in the background,
+         like 9 on a play button. -->
+    <item
+        android:id="@+id/menu_item_playlist_shuffle_background"
+        android:icon="@drawable/ic_shuffle"
+        android:orderInCategory="2"
+        android:title="@string/playlist_shuffle_background"
+        app:showAsAction="ifRoom" />
+
     <item
         android:id="@+id/menu_item_share"
         android:icon="@drawable/ic_share"
