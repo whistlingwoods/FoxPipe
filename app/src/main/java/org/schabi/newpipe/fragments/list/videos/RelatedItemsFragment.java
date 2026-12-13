@@ -25,6 +25,7 @@ import org.schabi.newpipe.info_list.ItemViewMode;
 import org.schabi.newpipe.info_list.dialog.InfoItemDialog;
 import org.schabi.newpipe.ktx.ViewUtils;
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
+import org.schabi.newpipe.util.KeyHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 
 import java.io.Serializable;
@@ -93,16 +94,24 @@ public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, Related
         // FlipPipe: play every related stream as a background queue,
         // like Play All on a playlist; related items could only be
         // opened one at a time before. Enqueue appends them to the
-        // current queue instead of replacing it.
+        // current queue instead of replacing it, and Shuffle starts
+        // at a random related stream with shuffle mode on, like the
+        // Shuffle item on the other whole-list menus.
         headerBinding.playRelatedBackground.setOnClickListener(
-                view -> playOrEnqueueRelated(false));
+                view -> playRelated(RelatedAction.PLAY));
         headerBinding.enqueueRelated.setOnClickListener(
-                view -> playOrEnqueueRelated(true));
+                view -> playRelated(RelatedAction.ENQUEUE));
+        headerBinding.shuffleRelated.setOnClickListener(
+                view -> playRelated(RelatedAction.SHUFFLE));
 
         return headerBinding::getRoot;
     }
 
-    private void playOrEnqueueRelated(final boolean enqueue) {
+    private enum RelatedAction {
+        PLAY, ENQUEUE, SHUFFLE
+    }
+
+    private void playRelated(final RelatedAction action) {
         if (infoListAdapter == null) {
             return;
         }
@@ -113,12 +122,20 @@ public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, Related
         if (streams.isEmpty()) {
             return;
         }
-        if (enqueue) {
-            NavigationHelper.enqueueOnPlayer(requireContext(),
-                    new SinglePlayQueue(streams, 0));
-        } else {
-            NavigationHelper.playOnBackgroundPlayer(requireContext(),
-                    new SinglePlayQueue(streams, 0), false);
+        switch (action) {
+            case ENQUEUE:
+                NavigationHelper.enqueueOnPlayer(requireContext(),
+                        new SinglePlayQueue(streams, 0));
+                break;
+            case SHUFFLE:
+                KeyHelper.shufflePlayInBackground(requireContext(),
+                        new SinglePlayQueue(streams, 0));
+                break;
+            case PLAY:
+            default:
+                NavigationHelper.playOnBackgroundPlayer(requireContext(),
+                        new SinglePlayQueue(streams, 0), false);
+                break;
         }
     }
 

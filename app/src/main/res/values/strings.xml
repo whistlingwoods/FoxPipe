@@ -756,6 +756,7 @@
     <string name="channel_shuffle_background">Shuffle channel in background</string>
     <string name="playlist_shuffle_background">Shuffle playlist in background</string>
     <string name="history_shuffle_background">Shuffle history in background</string>
+    <string name="related_shuffle_background">Shuffle related in background</string>
     <string name="loading_channel">Loading channel…</string>
     <string name="channel_play_failed">Could not load channel to play</string>
     <string name="feed_group_dialog_select_subscriptions">Select subscriptions</string>
