@@ -10,7 +10,11 @@ name: "Build personal APK"
 # and after syncing a newer upstream (say 0.30.0) the next build automatically
 # creates `v0.30.0-personal`. Using the `-personal` suffix avoids clashing
 # with the upstream `v<version>` tags this fork inherited. Rebuilding the
-# same version replaces the APK asset in the existing Release (--clobber).
+# same version replaces it in place: the notes are regenerated on every
+# build (fork commit list + built-from SHA), applied with
+# `gh release edit --notes-file`, and the APK asset is replaced with
+# `gh release upload --clobber` - so pushing a fix and re-running this
+# workflow updates that version's Release instead of creating a new one.
 # A pushed `v*` tag is used as the release tag as-is, and the optional
 # `release_tag` input overrides the automatic tag for manual runs.
 #
@@ -39,6 +43,10 @@ on:
 
 permissions:
   contents: write # creating/updating GitHub Releases and tags
+
+concurrency:
+  group: build-release-apk-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   release:
