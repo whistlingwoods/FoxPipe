@@ -2,7 +2,6 @@ package org.schabi.newpipe.ui.components.video.comment
 
 import android.content.res.Configuration
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -53,7 +52,6 @@ import org.schabi.newpipe.util.NavigationHelper
 import org.schabi.newpipe.util.external_communication.copyToClipboardCallback
 import org.schabi.newpipe.util.image.ImageStrategy
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun Comment(
     comment: CommentsInfoItem,
@@ -118,6 +116,16 @@ fun Comment(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+
+                if (comment.isEdited) {
+                    Text(
+                        text = stringResource(R.string.edited_comment_indicator),
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.padding(start = 4.dp),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
 
             Text(
@@ -209,7 +217,8 @@ fun CommentsInfoItem(
     isHeartedByUploader: Boolean = false,
     isPinned: Boolean = false,
     replies: Page? = null,
-    replyCount: Int = 0
+    replyCount: Int = 0,
+    isEdited: Boolean = false
 ) = CommentsInfoItem(serviceId, url, name).apply {
     this.commentText = commentText
     this.uploaderName = uploaderName
@@ -219,39 +228,43 @@ fun CommentsInfoItem(
     this.isPinned = isPinned
     this.replies = replies
     this.replyCount = replyCount
+    this.isEdited = isEdited
 }
 
 private class CommentPreviewProvider : CollectionPreviewParameterProvider<CommentsInfoItem>(
     listOf(
         CommentsInfoItem(
-            commentText = Description("Hello world!\n\nThis line should be hidden by default.", Description.PLAIN_TEXT),
+            commentText = Description("Hello world!\n\nThis line should be hidden by default.", Description.Type.PLAIN_TEXT),
             uploaderName = "Test",
             likeCount = 100,
             isPinned = false,
             isHeartedByUploader = true,
             replies = null,
-            replyCount = 0
+            replyCount = 0,
+            isEdited = false
         ),
         CommentsInfoItem(
-            commentText = Description("Hello world, long long long text lorem ipsum dolor sit amet!<br><br>This line should be hidden by default.", Description.HTML),
+            commentText = Description("Hello world, long long long text lorem ipsum dolor sit amet!<br><br>This line should be hidden by default.", Description.Type.HTML),
             uploaderName = "Test",
             likeCount = 92847,
             isPinned = true,
             isHeartedByUploader = false,
             replies = Page(""),
-            replyCount = 10
+            replyCount = 10,
+            isEdited = true
         ),
         CommentsInfoItem(
-            commentText = Description("Hello world, long long long text lorem ipsum dolor sit amet!<br><br>This line should be hidden by default.", Description.HTML),
+            commentText = Description("Hello world, long long long text lorem ipsum dolor sit amet!<br><br>This line should be hidden by default.", Description.Type.HTML),
             uploaderName = "Test really long long long long lorem ipsum dolor sit amet consectetur",
             likeCount = 92847,
             isPinned = true,
             isHeartedByUploader = true,
             replies = null,
-            replyCount = 0
+            replyCount = 0,
+            isEdited = true
         ),
         CommentsInfoItem(
-            commentText = Description("Short comment", Description.HTML),
+            commentText = Description("Short comment", Description.Type.HTML),
             uploaderName = "Test really long long long long lorem ipsum dolor sit amet consectetur",
             likeCount = 92847,
             isPinned = false,
@@ -270,7 +283,7 @@ private fun CommentPreview(
 ) {
     AppTheme {
         Surface {
-            Comment(commentsInfoItem, onCommentAuthorOpened = {})
+            Comment(commentsInfoItem) {}
         }
     }
 }
@@ -282,7 +295,7 @@ private fun CommentListPreview() {
         Surface {
             Column {
                 for (comment in CommentPreviewProvider().values) {
-                    Comment(comment, onCommentAuthorOpened = {})
+                    Comment(comment) {}
                 }
             }
         }

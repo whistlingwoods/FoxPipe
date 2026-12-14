@@ -145,12 +145,14 @@ private fun CommentRepliesDialog(
                         }
                     }
                 } else {
-                    items(comments.itemCount) {
-                        Comment(
-                            comment = comments[it]!!,
-                            onCommentAuthorOpened = nestedOnCommentAuthorOpened,
-                            onTimestampClick = onTimestampClick
-                        )
+                    items(comments.itemCount) { index ->
+                        comments[index]?.let { comment ->
+                            Comment(
+                                comment = comment,
+                                onCommentAuthorOpened = nestedOnCommentAuthorOpened,
+                                onTimestampClick = onTimestampClick
+                            )
+                        }
                     }
                 }
             }
@@ -163,7 +165,7 @@ private fun CommentRepliesDialog(
 @Composable
 private fun CommentRepliesDialogPreview() {
     val comment = CommentsInfoItem(
-        commentText = Description("Hello world!", Description.PLAIN_TEXT),
+        commentText = Description("Hello world!", Description.Type.PLAIN_TEXT),
         uploaderName = "Test",
         likeCount = 100,
         isPinned = true,
@@ -173,7 +175,7 @@ private fun CommentRepliesDialogPreview() {
         CommentsInfoItem(
             commentText = Description(
                 "Reply $i: ${LoremIpsum(i * i).values.first()}",
-                Description.PLAIN_TEXT
+                Description.Type.PLAIN_TEXT
             ),
             uploaderName = LoremIpsum(11 - i).values.first()
         )
