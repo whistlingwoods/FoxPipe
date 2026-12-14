@@ -908,6 +908,9 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
         binding.screenRotationButton.setVisibility(globalScreenOrientationLocked(context)
                 || isVerticalVideo || DeviceUtils.isTablet(context)
                 ? View.VISIBLE : View.GONE);
+        if (!player.videoPlayerSelected() || !isFullscreen) {
+            binding.lockButton.setVisibility(View.GONE);
+        }
         binding.screenRotationButton.setImageDrawable(AppCompatResources.getDrawable(context,
                 isFullscreen ? R.drawable.ic_fullscreen_exit
                         : R.drawable.ic_fullscreen));
@@ -957,6 +960,15 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
         binding.metadataView.setVisibility(isFullscreen ? View.VISIBLE : View.GONE);
         binding.playerCloseButton.setVisibility(isFullscreen ? View.GONE : View.VISIBLE);
         setupScreenRotationButton();
+
+        if (!isFullscreen) {
+            setLocked(false);
+            getParentActivity().ifPresent(activity -> {
+                if (!DeviceUtils.isTablet(activity)) {
+                    PlayerHelper.restoreLockedOrientation(activity);
+                }
+            });
+        }
     }
 
     public void checkLandscape() {

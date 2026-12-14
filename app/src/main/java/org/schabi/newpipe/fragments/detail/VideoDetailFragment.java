@@ -74,6 +74,7 @@ import org.schabi.newpipe.error.ReCaptchaActivity;
 import org.schabi.newpipe.error.UserAction;
 import org.schabi.newpipe.extractor.Image;
 import org.schabi.newpipe.extractor.NewPipe;
+import org.schabi.newpipe.extractor.ServiceList;
 import org.schabi.newpipe.extractor.comments.CommentsInfoItem;
 import org.schabi.newpipe.extractor.exceptions.ContentNotSupportedException;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
@@ -87,6 +88,7 @@ import org.schabi.newpipe.fragments.BaseStateFragment;
 import org.schabi.newpipe.fragments.EmptyFragment;
 import org.schabi.newpipe.fragments.MainFragment;
 import org.schabi.newpipe.fragments.list.comments.CommentsFragment;
+import org.schabi.newpipe.fragments.list.sponsorblock.SponsorBlockFragment;
 import org.schabi.newpipe.fragments.list.videos.RelatedItemsFragment;
 import org.schabi.newpipe.ktx.AnimationType;
 import org.schabi.newpipe.local.dialog.PlaylistDialog;
@@ -100,6 +102,7 @@ import org.schabi.newpipe.player.event.OnKeyDownListener;
 import org.schabi.newpipe.player.event.PlayerServiceExtendedEventListener;
 import org.schabi.newpipe.player.helper.PlayerHelper;
 import org.schabi.newpipe.player.helper.PlayerHolder;
+import org.schabi.newpipe.player.ui.AmbientModeHelper;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.PlayQueueItem;
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
@@ -159,7 +162,36 @@ public final class VideoDetailFragment
     private static final String COMMENTS_TAB_TAG = "COMMENTS";
     private static final String RELATED_TAB_TAG = "NEXT VIDEO";
     private static final String DESCRIPTION_TAB_TAG = "DESCRIPTION TAB";
+    private static final String SPONSOR_BLOCK_TAB_TAG = "SPONSOR BLOCK TAB";
     private static final String EMPTY_TAB_TAG = "EMPTY TAB";
+
+    private final DetailSponsorBlock sponsorBlock = new DetailSponsorBlock(
+            this,
+            new DetailSponsorBlock.Host() {
+                @Override
+                public Player getPlayer() {
+                    return player;
+                }
+
+                @Override
+                public StreamInfo getCurrentInfo() {
+                    return currentInfo;
+                }
+
+                @Override
+                public SponsorBlockFragment getSponsorBlockFragment() {
+                    if (pageAdapter == null) {
+                        return null;
+                    }
+                    final int pos = pageAdapter.getItemPositionByTitle(SPONSOR_BLOCK_TAB_TAG);
+                    if (pos == -1) {
+                        return null;
+                    }
+                    final Fragment f = pageAdapter.getItem(pos);
+                    return f instanceof SponsorBlockFragment ? (SponsorBlockFragment) f : null;
+                }
+            });
+    private Disposable sponsorBlockFetchDisposable = null;
 
     // tabs
     private boolean showComments;
@@ -173,6 +205,7 @@ public final class VideoDetailFragment
     @NonNull
     final List<Integer> tabContentDescriptions = new ArrayList<>();
     private boolean tabSettingsChanged = false;
+    private boolean stickyPlayerEnabled = false;
     private int lastAppBarVerticalOffset = Integer.MAX_VALUE; // prevents useless updates
 
     private final SharedPreferences.OnSharedPreferenceChangeListener preferenceChangeListener =
@@ -186,6 +219,8 @@ public final class VideoDetailFragment
                 } else if (getString(R.string.show_description_key).equals(key)) {
                     showDescription = sharedPreferences.getBoolean(key, true);
                     tabSettingsChanged = true;
+                } else if (getString(R.string.pin_video_to_top_key).equals(key)) {
+                    updateStickyPlayerMode();
                 }
             };
 
@@ -232,6 +267,7 @@ public final class VideoDetailFragment
     private PlayerService playerService;
     private Player player;
     private final PlayerHolder playerHolder = PlayerHolder.getInstance();
+    private final AmbientModeHelper ambientModeHelper = new AmbientModeHelper();
 
     /*//////////////////////////////////////////////////////////////////////////
     // Service management
@@ -274,11 +310,17 @@ public final class VideoDetailFragment
             openVideoPlayerAutoFullscreen();
         }
         updateOverlayPlayQueueButtonVisibility();
+        if (isPlayerAvailable()) {
+            player.UIs().get(VideoPlayerUi.class)
+                    .ifPresent(VideoPlayerUi::refreshVideoSurfaceMode);
+        }
+        ambientModeHelper.updateState();
     }
 
     @Override
     public void onPlayerDisconnected() {
         player = null;
+        ambientModeHelper.resetGlow();
         // the binding could be null at this point, if the app is finishing
         if (binding != null) {
             restoreDefaultBrightness();
@@ -350,6 +392,11 @@ public final class VideoDetailFragment
     @Override
     public void onPause() {
         super.onPause();
+        if (isPlayerAvailable()) {
+            player.UIs().get(VideoPlayerUi.class)
+                    .ifPresent(VideoPlayerUi::refreshVideoSurfaceMode);
+        }
+        ambientModeHelper.updateState();
         if (currentWorker != null) {
             currentWorker.dispose();
         }
@@ -373,6 +420,7 @@ public final class VideoDetailFragment
         updateOverlayPlayQueueButtonVisibility();
 
         setupBrightness();
+        updateStickyPlayerMode();
 
         if (tabSettingsChanged) {
             tabSettingsChanged = false;
@@ -386,6 +434,11 @@ public final class VideoDetailFragment
         if (wasLoading.getAndSet(false) && !wasCleared()) {
             startLoading(false);
         }
+        if (isPlayerAvailable()) {
+            player.UIs().get(VideoPlayerUi.class)
+                    .ifPresent(VideoPlayerUi::refreshVideoSurfaceMode);
+        }
+        ambientModeHelper.updateState();
     }
 
     @Override
@@ -417,6 +470,10 @@ public final class VideoDetailFragment
         if (positionSubscriber != null) {
             positionSubscriber.dispose();
         }
+        if (sponsorBlockFetchDisposable != null) {
+            sponsorBlockFetchDisposable.dispose();
+        }
+        sponsorBlock.dispose();
         if (currentWorker != null) {
             currentWorker.dispose();
         }
@@ -434,6 +491,7 @@ public final class VideoDetailFragment
 
     @Override
     public void onDestroyView() {
+        ambientModeHelper.release();
         super.onDestroyView();
         binding = null;
     }
@@ -625,6 +683,26 @@ public final class VideoDetailFragment
         binding.viewPager.setAdapter(pageAdapter);
         binding.tabLayout.setupWithViewPager(binding.viewPager);
 
+        ambientModeHelper.attach(
+                binding.detailContentRootLayout,
+                () -> isPlayerAvailable()
+                        ? player.UIs().get(VideoPlayerUi.class)
+                                .map(ui -> ui.getBinding().getRoot())
+                                .orElse(null)
+                        : null,
+                () -> isPlayerAvailable()
+                        ? player.UIs().get(VideoPlayerUi.class)
+                                .map(VideoPlayerUi::getActiveVideoView)
+                                .orElse(null)
+                        : null,
+                () -> isAdded()
+                        && isResumed()
+                        && isPlayerAvailable()
+                        && player.videoPlayerSelected()
+                        && player.isPlaying(),
+                this::isFullscreen
+        );
+
         binding.detailThumbnailRootLayout.requestFocus();
 
         binding.detailControlsPlayWithKodi.setVisibility(
@@ -682,6 +760,7 @@ public final class VideoDetailFragment
         } else {
             playerHolder.startService(false, this);
         }
+        updateStickyPlayerMode();
     }
 
     /*//////////////////////////////////////////////////////////////////////////
@@ -919,6 +998,12 @@ public final class VideoDetailFragment
             tabContentDescriptions.add(R.string.description_tab_description);
         }
 
+        if (shouldShowSponsorBlock()) {
+            pageAdapter.addFragment(EmptyFragment.newInstance(false), SPONSOR_BLOCK_TAB_TAG);
+            tabIcons.add(R.drawable.ic_sponsor_block_enable);
+            tabContentDescriptions.add(R.string.sponsor_block);
+        }
+
         if (pageAdapter.getCount() == 0) {
             pageAdapter.addFragment(EmptyFragment.newInstance(true), EMPTY_TAB_TAG);
         }
@@ -967,6 +1052,32 @@ public final class VideoDetailFragment
             pageAdapter.updateItem(DESCRIPTION_TAB_TAG, new DescriptionFragment(info));
         }
 
+        if (shouldShowSponsorBlock()) {
+            final SponsorBlockFragment sbFragment = new SponsorBlockFragment(info);
+            sbFragment.setListener(sponsorBlock);
+            pageAdapter.updateItem(SPONSOR_BLOCK_TAB_TAG, sbFragment);
+            if (sponsorBlockFetchDisposable != null) {
+                sponsorBlockFetchDisposable.dispose();
+            }
+            sponsorBlockFetchDisposable = io.reactivex.rxjava3.core.Single.fromCallable(() ->
+                            org.schabi.newpipe.util.SponsorBlockHelper.fetchSegmentsIfNeeded(
+                                    requireContext(), info))
+                    .subscribeOn(Schedulers.io())
+                    .observeOn(AndroidSchedulers.mainThread())
+                    .subscribe(ignored -> {
+                        final int pos = pageAdapter.getItemPositionByTitle(SPONSOR_BLOCK_TAB_TAG);
+                        if (pos != -1) {
+                            final Fragment f = pageAdapter.getItem(pos);
+                            if (f instanceof SponsorBlockFragment) {
+                                ((SponsorBlockFragment) f).refreshSponsorBlockSegments();
+                            }
+                        }
+                        if (isPlayerAvailable()) {
+                            player.onMarkSeekbarRequested(info);
+                        }
+                    }, ignored -> { });
+        }
+
         binding.viewPager.setVisibility(View.VISIBLE);
         // make sure the tab layout is visible
         updateTabLayoutVisibility();
@@ -983,6 +1094,12 @@ public final class VideoDetailFragment
         } catch (final ExtractionException e) {
             return false;
         }
+    }
+
+    private boolean shouldShowSponsorBlock() {
+        return serviceId == ServiceList.YouTube.getServiceId()
+                && PreferenceManager.getDefaultSharedPreferences(activity)
+                .getBoolean(getString(R.string.sponsor_block_enable_key), true);
     }
 
     public void updateTabLayoutVisibility() {
@@ -1381,9 +1498,78 @@ public final class VideoDetailFragment
         binding.detailThumbnailImageView.setMinimumHeight(newHeight);
         if (isPlayerAvailable()) {
             final int maxHeight = (int) (metrics.heightPixels * MAX_PLAYER_HEIGHT);
-            player.UIs().get(VideoPlayerUi.class).ifPresent(ui ->
-                    ui.getBinding().surfaceView.setHeights(newHeight,
-                            ui.isFullscreen() ? newHeight : maxHeight));
+            player.UIs().get(VideoPlayerUi.class).ifPresent(ui -> {
+                final int max = ui.isFullscreen() ? newHeight : maxHeight;
+                ui.getBinding().surfaceView.setHeights(newHeight, max);
+            });
+        }
+        updateStickyPlayerLayout(newHeight);
+    }
+
+    /** Pins the player to the top of the page, unless disabled, in landscape, or fullscreen. */
+    private void updateStickyPlayerMode() {
+        if (binding == null) {
+            return;
+        }
+        stickyPlayerEnabled = PreferenceManager.getDefaultSharedPreferences(activity)
+                .getBoolean(getString(R.string.pin_video_to_top_key), true)
+                && !DeviceUtils.isLandscape(activity)
+                && !isFullscreen();
+        moveThumbnailTo(stickyPlayerEnabled
+                ? binding.stickyPlayerContainer
+                : binding.detailThumbnailContainer);
+        binding.stickyPlayerContainer.setVisibility(
+                stickyPlayerEnabled ? View.VISIBLE : View.GONE);
+        updateStickyPlayerLayout(binding.detailThumbnailRootLayout.getHeight());
+    }
+
+    private void moveThumbnailTo(@NonNull final ViewGroup targetParent) {
+        final View root = binding.detailThumbnailRootLayout;
+        final ViewGroup currentParent = (ViewGroup) root.getParent();
+        if (currentParent == targetParent) {
+            return;
+        }
+        if (currentParent != null) {
+            currentParent.removeView(root);
+        }
+        targetParent.addView(root);
+    }
+
+    /**
+     * The pinned player covers the top of the page, so the page starts below it.
+     *
+     * @param playerHeight the current height of the player/thumbnail view in pixels
+     */
+    private void updateStickyPlayerLayout(final int playerHeight) {
+        if (binding == null) {
+            return;
+        }
+        final int height = Math.max(playerHeight,
+                binding.detailThumbnailImageView.getMinimumHeight());
+        final ViewGroup.LayoutParams stickyParams =
+                binding.stickyPlayerContainer.getLayoutParams();
+        if (stickyParams != null) {
+            final int stickyHeight = stickyPlayerEnabled ? height : 0;
+            if (stickyParams.height != stickyHeight) {
+                stickyParams.height = stickyHeight;
+                binding.stickyPlayerContainer.setLayoutParams(stickyParams);
+            }
+        }
+        final ViewGroup.LayoutParams mainContentParams =
+                binding.detailMainContent.getLayoutParams();
+        // Only on phones the page is drawn below the sticky container; the tablet layout has
+        // the page in a row next to the related items.
+        final int topMargin = stickyPlayerEnabled
+                && mainContentParams instanceof FrameLayout.LayoutParams
+                ? height
+                : 0;
+        if (mainContentParams instanceof ViewGroup.MarginLayoutParams) {
+            final ViewGroup.MarginLayoutParams marginParams =
+                    (ViewGroup.MarginLayoutParams) mainContentParams;
+            if (marginParams.topMargin != topMargin) {
+                marginParams.topMargin = topMargin;
+                binding.detailMainContent.setLayoutParams(marginParams);
+            }
         }
     }
 
@@ -1479,7 +1665,7 @@ public final class VideoDetailFragment
         // Note for tablet: trying to avoid orientation changes since it's not easy
         // to physically rotate the tablet every time
         if (activity != null && !DeviceUtils.isTablet(activity)) {
-            activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+            PlayerHelper.restoreLockedOrientation(activity);
         }
     }
 
@@ -1726,6 +1912,10 @@ public final class VideoDetailFragment
         if (positionSubscriber != null) {
             positionSubscriber.dispose();
         }
+        if (sponsorBlockFetchDisposable != null) {
+            sponsorBlockFetchDisposable.dispose();
+        }
+        sponsorBlock.dispose();
         if (!getResumePlaybackEnabled(activity)) {
             binding.positionView.setVisibility(View.GONE);
             binding.detailPositionView.setVisibility(View.GONE);
@@ -1829,6 +2019,11 @@ public final class VideoDetailFragment
                                  final boolean shuffled,
                                  final PlaybackParameters parameters) {
         setOverlayPlayPauseImage(player != null && player.isPlaying());
+        if (isPlayerAvailable()) {
+            player.UIs().get(VideoPlayerUi.class)
+                    .ifPresent(VideoPlayerUi::refreshVideoSurfaceMode);
+        }
+        ambientModeHelper.updateState();
 
         switch (state) {
             case Player.STATE_PLAYING:
@@ -1854,6 +2049,7 @@ public final class VideoDetailFragment
 
         if (player.getPlayQueue().getItem().getUrl().equals(url)) {
             updatePlaybackProgress(currentProgress, duration);
+            sponsorBlock.onProgress(currentProgress);
         }
     }
 
@@ -1875,6 +2071,7 @@ public final class VideoDetailFragment
         }
 
         updateOverlayData(info.getName(), info.getUploaderName(), info.getThumbnails());
+        sponsorBlock.onMetadataUpdate();
         if (currentInfo != null && info.getUrl().equals(currentInfo.getUrl())) {
             return;
         }
@@ -1899,6 +2096,7 @@ public final class VideoDetailFragment
 
     @Override
     public void onServiceStopped() {
+        ambientModeHelper.resetGlow();
         // the binding could be null at this point, if the app is finishing
         if (binding != null) {
             setOverlayPlayPauseImage(false);
@@ -1914,6 +2112,11 @@ public final class VideoDetailFragment
     @Override
     public void onFullscreenStateChanged(final boolean fullscreen) {
         setupBrightness();
+        if (isPlayerAvailable()) {
+            player.UIs().get(VideoPlayerUi.class)
+                    .ifPresent(VideoPlayerUi::refreshVideoSurfaceMode);
+        }
+        ambientModeHelper.updateState();
         if (!isPlayerAndPlayerServiceAvailable()
                 || player.UIs().get(MainPlayerUi.class).isEmpty()
                 || getRoot().map(View::getParent).isEmpty()) {
@@ -1937,6 +2140,7 @@ public final class VideoDetailFragment
         scrollToTop();
 
         tryAddVideoPlayerView();
+        updateStickyPlayerMode();
     }
 
     @Override
@@ -2374,6 +2578,7 @@ public final class VideoDetailFragment
                         manageSpaceAtTheBottom(true);
 
                         bottomSheetBehavior.setPeekHeight(0);
+                        restoreDefaultOrientation();
                         cleanUp();
                         break;
                     case BottomSheetBehavior.STATE_EXPANDED:

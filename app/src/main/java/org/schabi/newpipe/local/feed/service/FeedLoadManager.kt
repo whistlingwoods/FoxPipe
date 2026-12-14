@@ -237,6 +237,17 @@ class FeedLoadManager(private val context: Context) {
                     .filterIsInstance<StreamInfoItem>()
             }
 
+            val originalStreams = streams
+            if (originalStreams != null) {
+                val (kept, filteredOut) = originalStreams.partition {
+                    org.schabi.newpipe.util.StreamItemFilterHelper.shouldKeepItem(context, it)
+                }
+                if (filteredOut.isNotEmpty()) {
+                    feedDatabaseManager.unlinkStreams(subscriptionEntity.uid, filteredOut)
+                }
+                streams = kept
+            }
+
             return Notification.createOnNext(
                 FeedUpdateInfo(
                     subscriptionEntity,

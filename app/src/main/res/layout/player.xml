@@ -15,6 +15,20 @@
         android:layout_centerInParent="true" />
 
     <View
+        android:id="@+id/warmColorsOverlay"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_alignStart="@+id/surfaceView"
+        android:layout_alignTop="@+id/surfaceView"
+        android:layout_alignEnd="@+id/surfaceView"
+        android:layout_alignBottom="@+id/surfaceView"
+        android:background="#1EFF8C00"
+        android:clickable="false"
+        android:focusable="false"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+
+    <View
         android:id="@+id/surfaceForeground"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -502,7 +516,12 @@
                     android:id="@+id/playbackEndTime"
                     android:layout_width="wrap_content"
                     android:layout_height="match_parent"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
                     android:gravity="center"
+                    android:paddingLeft="4dp"
+                    android:paddingRight="4dp"
                     android:text="-:--:--"
                     android:textColor="@android:color/white"
                     tools:ignore="HardcodedText"
@@ -795,6 +814,80 @@
                     tools:src="@drawable/ic_brightness_high" />
             </RelativeLayout>
 
+            <RelativeLayout
+                android:id="@+id/unskipButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentLeft="true"
+                android:layout_centerVertical="true"
+                android:layout_marginLeft="10dp"
+                android:background="@drawable/background_rectangle_black_transparent"
+                android:clickable="true"
+                android:focusable="true"
+                android:padding="@dimen/player_main_buttons_padding"
+                android:visibility="gone">
+
+                <androidx.appcompat.widget.AppCompatImageButton
+                    android:id="@+id/tooltipUnskipIcon"
+                    android:layout_width="25dp"
+                    android:layout_height="25dp"
+                    android:layout_centerVertical="true"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="false"
+                    android:scaleType="fitXY"
+                    android:src="@drawable/ic_previous"
+                    app:tint="@color/white"
+                    tools:ignore="ContentDescription" />
+
+                <TextView
+                    android:id="@+id/tooltipUnskipText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerVertical="true"
+                    android:layout_toRightOf="@+id/tooltipUnskipIcon"
+                    android:paddingRight="5dp"
+                    android:text="@string/sponsor_block_manual_unskip_button"
+                    android:textAppearance="@style/TextAppearance.AppCompat.Medium"
+                    android:textColor="#FFFFFF" />
+            </RelativeLayout>
+
+            <RelativeLayout
+                android:id="@+id/skipButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentRight="true"
+                android:layout_centerVertical="true"
+                android:layout_marginRight="10dp"
+                android:background="@drawable/background_rectangle_black_transparent"
+                android:clickable="true"
+                android:focusable="true"
+                android:padding="@dimen/player_main_buttons_padding"
+                android:visibility="gone">
+
+                <androidx.appcompat.widget.AppCompatImageButton
+                    android:id="@+id/tooltipSkipIcon"
+                    android:layout_width="25dp"
+                    android:layout_height="25dp"
+                    android:layout_centerVertical="true"
+                    android:layout_toRightOf="@+id/tooltipSkipText"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="false"
+                    android:scaleType="fitXY"
+                    android:src="@drawable/ic_next"
+                    app:tint="@color/white"
+                    tools:ignore="ContentDescription" />
+
+                <TextView
+                    android:id="@+id/tooltipSkipText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerVertical="true"
+                    android:paddingLeft="5dp"
+                    android:text="@string/sponsor_block_manual_skip_button"
+                    android:textAppearance="@style/TextAppearance.AppCompat.Medium"
+                    android:textColor="#FFFFFF" />
+            </RelativeLayout>
+
         </RelativeLayout>
 
     </RelativeLayout>
@@ -827,5 +920,41 @@
         android:layout_height="match_parent"
         android:alpha="0"
         android:visibility="invisible" /> <!-- Required for the first appearance fading correctly -->
+
+    <androidx.appcompat.widget.AppCompatImageButton
+        android:id="@+id/lockButton"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_alignParentStart="true"
+        android:layout_centerVertical="true"
+        android:layout_marginStart="32dp"
+        android:background="@drawable/background_rectangle_black_transparent"
+        android:clickable="true"
+        android:contentDescription="@string/player_lock"
+        android:focusable="true"
+        android:padding="12dp"
+        android:scaleType="fitCenter"
+        android:visibility="gone"
+        app:srcCompat="@drawable/ic_lock"
+        app:tint="@color/white"
+        tools:ignore="RtlHardcoded" />
+
+    <androidx.appcompat.widget.AppCompatImageButton
+        android:id="@+id/unlockButton"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_alignParentStart="true"
+        android:layout_centerVertical="true"
+        android:layout_marginStart="32dp"
+        android:background="@drawable/background_rectangle_black_transparent"
+        android:clickable="true"
+        android:contentDescription="@string/player_unlock"
+        android:focusable="true"
+        android:padding="12dp"
+        android:scaleType="fitCenter"
+        android:visibility="gone"
+        app:srcCompat="@drawable/ic_lock_open"
+        app:tint="@color/white"
+        tools:ignore="RtlHardcoded" />
 
 </RelativeLayout>

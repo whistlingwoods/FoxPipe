@@ -22,6 +22,8 @@ import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.LayerDrawable;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
@@ -32,6 +34,7 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.view.MotionEvent;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
@@ -43,6 +46,7 @@ import androidx.appcompat.content.res.AppCompatResources;
 import androidx.appcompat.view.ContextThemeWrapper;
 import androidx.appcompat.widget.AppCompatImageButton;
 import androidx.appcompat.widget.PopupMenu;
+import androidx.preference.PreferenceManager;
 import androidx.core.graphics.BitmapCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.math.MathUtils;
@@ -50,7 +54,6 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.exoplayer2.C;
-import com.google.android.exoplayer2.ExoPlayer;
 import com.google.android.exoplayer2.Format;
 import com.google.android.exoplayer2.PlaybackParameters;
 import com.google.android.exoplayer2.Player.RepeatMode;
@@ -103,6 +106,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     public static final long DEFAULT_CONTROLS_HIDE_TIME = 2000;  // 2 Seconds
     public static final long DPAD_CONTROLS_HIDE_TIME = 7000;  // 7 Seconds
     public static final int SEEK_OVERLAY_DURATION = 450; // 450 millis
+    private static final long UNLOCK_BUTTON_HIDE_MS = 3000; // 3 Seconds
 
     // other constants (TODO remove playback speeds and use normal menu for popup, too)
     private static final float[] PLAYBACK_SPEEDS = {0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f};
@@ -117,6 +121,14 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
 
     protected PlayerBinding binding;
     private final Handler controlsVisibilityHandler = new Handler(Looper.getMainLooper());
+    private boolean isLocked = false;
+    private int lastDurationMs = 0;
+    private int lastProgressMs = 0;
+    private final Runnable hideUnlockButtonRunnable = () -> {
+        if (binding != null) {
+            binding.unlockButton.setVisibility(View.GONE);
+        }
+    };
     @Nullable
     private SurfaceHolderCallback surfaceHolderCallback;
     boolean surfaceIsSetup = false;
@@ -183,8 +195,28 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
 
         binding.playbackSeekBar.getThumb()
                 .setColorFilter(new PorterDuffColorFilter(Color.RED, PorterDuff.Mode.SRC_IN));
-        binding.playbackSeekBar.getProgressDrawable()
-                .setColorFilter(new PorterDuffColorFilter(Color.RED, PorterDuff.Mode.MULTIPLY));
+        final Drawable progressDrawable = binding.playbackSeekBar.getProgressDrawable();
+        if (progressDrawable instanceof LayerDrawable) {
+            final LayerDrawable layers = (LayerDrawable) progressDrawable;
+            final Drawable bgLayer = layers.findDrawableByLayerId(android.R.id.background);
+            if (bgLayer != null) {
+                bgLayer.setColorFilter(
+                        new PorterDuffColorFilter(0x55FFFFFF, PorterDuff.Mode.SRC_IN));
+            }
+            final Drawable secLayer = layers.findDrawableByLayerId(android.R.id.secondaryProgress);
+            if (secLayer != null) {
+                secLayer.setColorFilter(
+                        new PorterDuffColorFilter(0xB3FFFFFF, PorterDuff.Mode.SRC_IN));
+            }
+            final Drawable progLayer = layers.findDrawableByLayerId(android.R.id.progress);
+            if (progLayer != null) {
+                progLayer.setColorFilter(
+                        new PorterDuffColorFilter(Color.RED, PorterDuff.Mode.SRC_IN));
+            }
+        } else if (progressDrawable != null) {
+            progressDrawable.setColorFilter(
+                    new PorterDuffColorFilter(Color.RED, PorterDuff.Mode.MULTIPLY));
+        }
 
         final ContextThemeWrapper themeWrapper = new ContextThemeWrapper(context,
                 R.style.DarkPopupMenu);
@@ -207,6 +239,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     abstract BasePlayerGestureListener buildGestureListener();
 
     protected void initListeners() {
+        binding.playbackEndTime.setOnClickListener(v -> toggleRemainingTime());
         binding.qualityTextView.setOnClickListener(makeOnClickListener(this::onQualityClicked));
         binding.audioTrackTextView.setOnClickListener(
                 makeOnClickListener(this::onAudioTracksClicked));
@@ -246,6 +279,31 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             NavigationHelper.playOnMainPlayer(context,
                     Objects.requireNonNull(player.getPlayQueue()), true);
         }));
+        binding.lockButton.setOnClickListener(v -> setLocked(true));
+        binding.unlockButton.setOnClickListener(v -> setLocked(false));
+        final View.OnTouchListener lockButtonTouchListener = (v, event) -> {
+            if (v.getParent() != null) {
+                switch (event.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                    case MotionEvent.ACTION_MOVE:
+                        v.getParent().requestDisallowInterceptTouchEvent(isFullscreen());
+                        break;
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        v.getParent().requestDisallowInterceptTouchEvent(false);
+                        break;
+                    default:
+                        break;
+                }
+            }
+            return false;
+        };
+        binding.lockButton.setOnTouchListener(lockButtonTouchListener);
+        binding.unlockButton.setOnTouchListener(lockButtonTouchListener);
+        binding.skipButton.setOnClickListener(
+                makeOnClickListener(() -> player.getSponsorBlockController().onSkipClicked()));
+        binding.unskipButton.setOnClickListener(
+                makeOnClickListener(() -> player.getSponsorBlockController().onUnskipClicked()));
         binding.playWithKodi.setOnClickListener(makeOnClickListener(this::onPlayWithKodiClicked));
         binding.openInBrowser.setOnClickListener(makeOnClickListener(this::onOpenInBrowserClicked));
         binding.playerCloseButton.setOnClickListener(makeOnClickListener(() ->
@@ -310,6 +368,13 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         binding.share.setOnLongClickListener(null);
         binding.fullScreenButton.setOnClickListener(null);
         binding.screenRotationButton.setOnClickListener(null);
+        binding.lockButton.setOnClickListener(null);
+        binding.lockButton.setOnTouchListener(null);
+        binding.unlockButton.setOnClickListener(null);
+        binding.unlockButton.setOnTouchListener(null);
+        binding.unlockButton.removeCallbacks(hideUnlockButtonRunnable);
+        binding.skipButton.setOnClickListener(null);
+        binding.unskipButton.setOnClickListener(null);
         binding.playWithKodi.setOnClickListener(null);
         binding.openInBrowser.setOnClickListener(null);
         binding.playerCloseButton.setOnClickListener(null);
@@ -535,10 +600,8 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         if (player.getCurrentState() != STATE_PAUSED) {
             updatePlayBackElementsCurrentDuration(currentProgress);
         }
-        if (player.isLoading() || bufferPercent > 90) {
-            binding.playbackSeekBar.setSecondaryProgress(
-                    (int) (binding.playbackSeekBar.getMax() * ((float) bufferPercent / 100)));
-        }
+        binding.playbackSeekBar.setSecondaryProgress(
+                (int) (binding.playbackSeekBar.getMax() * ((float) bufferPercent / 100)));
         if (DEBUG && bufferPercent % 20 == 0) { //Limit log
             Log.d(TAG, "notifyProgressUpdateToListeners() called with: "
                     + "isVisible = " + isControlsVisible() + ", "
@@ -554,11 +617,15 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
      * @param currentProgress the current progress, in milliseconds
      */
     private void updatePlayBackElementsCurrentDuration(final int currentProgress) {
+        lastProgressMs = currentProgress;
         // Don't set seekbar progress while user is seeking
         if (player.getCurrentState() != STATE_PAUSED_SEEK) {
             binding.playbackSeekBar.setProgress(currentProgress);
         }
         binding.playbackCurrentTime.setText(getTimeString(currentProgress));
+        if (isShowRemainingTimeEnabled()) {
+            updateEndTimeText();
+        }
     }
 
     /**
@@ -567,13 +634,43 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
      * @param duration the video duration, in milliseconds
      */
     private void setVideoDurationToControls(final int duration) {
-        binding.playbackEndTime.setText(getTimeString(duration));
+        lastDurationMs = duration;
+        updateEndTimeText();
 
         binding.playbackSeekBar.setMax(duration);
         // This is important for Android TVs otherwise it would apply the default from
         // setMax/Min methods which is (max - min) / 20
         binding.playbackSeekBar.setKeyProgressIncrement(
                 PlayerHelper.retrieveSeekDurationFromPreferences(player));
+    }
+
+    private boolean isShowRemainingTimeEnabled() {
+        return PreferenceManager.getDefaultSharedPreferences(context)
+                .getBoolean(context.getString(R.string.show_remaining_time_key), true);
+    }
+
+    private void toggleRemainingTime() {
+        final String key = context.getString(R.string.show_remaining_time_key);
+        final boolean nextValue = !isShowRemainingTimeEnabled();
+        PreferenceManager.getDefaultSharedPreferences(context)
+                .edit()
+                .putBoolean(key, nextValue)
+                .apply();
+        updateEndTimeText();
+        showControlsThenHide();
+    }
+
+    private void updateEndTimeText() {
+        if (isShowRemainingTimeEnabled()) {
+            final float speed = player.getPlaybackSpeed() > 0f
+                    ? player.getPlaybackSpeed()
+                    : 1.0f;
+            final int remainingMs = Math.round(
+                    Math.max(0, lastDurationMs - lastProgressMs) / speed);
+            binding.playbackEndTime.setText("-" + getTimeString(remainingMs));
+        } else {
+            binding.playbackEndTime.setText(getTimeString(lastDurationMs));
+        }
     }
 
     @Override // seekbar listener
@@ -589,6 +686,10 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         }
 
         binding.currentDisplaySeek.setText(getTimeString(progress));
+        lastProgressMs = progress;
+        if (isShowRemainingTimeEnabled()) {
+            updateEndTimeText();
+        }
 
         // Seekbar Preview Thumbnail
         SeekbarPreviewThumbnailHelper
@@ -675,12 +776,19 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             Log.d(TAG, "onStopTrackingTouch() called with: seekBar = [" + seekBar + "]");
         }
 
+        final boolean isRewind = player.getExoPlayer() != null
+                && seekBar.getProgress() < player.getExoPlayer().getCurrentPosition();
+        if (isRewind) {
+            player.onNonGracedRewind();
+        }
         player.seekTo(seekBar.getProgress());
         if (player.getExoPlayer().getDuration() == seekBar.getProgress()) {
             player.getExoPlayer().play();
         }
 
-        binding.playbackCurrentTime.setText(getTimeString(seekBar.getProgress()));
+        lastProgressMs = seekBar.getProgress();
+        binding.playbackCurrentTime.setText(getTimeString(lastProgressMs));
+        updateEndTimeText();
         animate(binding.currentDisplaySeek, false, 200, AnimationType.SCALE_AND_ALPHA);
         animate(binding.currentSeekbarPreviewThumbnail, false, 200, AnimationType.SCALE_AND_ALPHA);
         animate(binding.currentChapterTitle, false, 200, AnimationType.SCALE_AND_ALPHA);
@@ -725,7 +833,38 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         return binding != null && binding.playbackControlRoot.getVisibility() == View.VISIBLE;
     }
 
+    public boolean isScreenLocked() {
+        return isLocked;
+    }
+
+    public void setLocked(final boolean locked) {
+        if (binding == null) {
+            return;
+        }
+        isLocked = locked;
+        binding.unlockButton.removeCallbacks(hideUnlockButtonRunnable);
+        if (locked) {
+            hideControls(0L, 0L);
+            showUnlockButtonTemporarily();
+        } else {
+            binding.unlockButton.setVisibility(View.GONE);
+            showControlsThenHide();
+        }
+    }
+
+    public void showUnlockButtonTemporarily() {
+        if (binding == null) {
+            return;
+        }
+        binding.unlockButton.setVisibility(View.VISIBLE);
+        binding.unlockButton.removeCallbacks(hideUnlockButtonRunnable);
+        binding.unlockButton.postDelayed(hideUnlockButtonRunnable, UNLOCK_BUTTON_HIDE_MS);
+    }
+
     public void showControlsThenHide() {
+        if (isLocked) {
+            return;
+        }
         if (DEBUG) {
             Log.d(TAG, "showControlsThenHide() called");
         }
@@ -743,6 +882,9 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     }
 
     public void showControls(final long duration) {
+        if (isLocked) {
+            return;
+        }
         if (DEBUG) {
             Log.d(TAG, "showControls() called");
         }
@@ -770,6 +912,12 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     }
 
     public void showHideShadow(final boolean show, final long duration) {
+        // The lock button lives outside the controls root (same spot as the unlock button)
+        // and follows the controls' visibility.
+        animate(binding.lockButton,
+                show && !isLocked && isFullscreen() && player.videoPlayerSelected()
+                        && PlayerHelper.isLockScreenButtonEnabled(context),
+                duration, AnimationType.ALPHA, 0, null);
         animate(binding.playbackControlsShadow, show, duration, AnimationType.ALPHA, 0, null);
         animate(binding.playerTopShadow, show, duration, AnimationType.ALPHA, 0, null);
         animate(binding.playerBottomShadow, show, duration, AnimationType.ALPHA, 0, null);
@@ -1055,6 +1203,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     public void onPlaybackParametersChanged(@NonNull final PlaybackParameters playbackParameters) {
         super.onPlaybackParametersChanged(playbackParameters);
         binding.playbackSpeed.setText(formatSpeed(playbackParameters.speed));
+        updateEndTimeText();
     }
 
     @Override
@@ -1076,6 +1225,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         super.onMetadataChanged(info);
 
         updateStreamRelatedViews();
+        player.onMarkSeekbarRequested(info);
 
         binding.titleTextView.setText(info.getName());
         binding.channelTextView.setText(info.getUploaderName());
@@ -1103,19 +1253,19 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             switch (info.getStreamType()) {
                 case AUDIO_STREAM:
                 case POST_LIVE_AUDIO_STREAM:
-                    binding.surfaceView.setVisibility(View.GONE);
+                    setVideoSurfaceVisibility(View.GONE);
                     binding.endScreen.setVisibility(View.VISIBLE);
                     binding.playbackEndTime.setVisibility(View.VISIBLE);
                     break;
 
                 case AUDIO_LIVE_STREAM:
-                    binding.surfaceView.setVisibility(View.GONE);
+                    setVideoSurfaceVisibility(View.GONE);
                     binding.endScreen.setVisibility(View.VISIBLE);
                     binding.playbackLiveSync.setVisibility(View.VISIBLE);
                     break;
 
                 case LIVE_STREAM:
-                    binding.surfaceView.setVisibility(View.VISIBLE);
+                    setVideoSurfaceVisibility(View.VISIBLE);
                     binding.endScreen.setVisibility(View.GONE);
                     binding.playbackLiveSync.setVisibility(View.VISIBLE);
                     break;
@@ -1133,7 +1283,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
                     buildAudioTrackMenu();
 
                     binding.qualityTextView.setVisibility(View.VISIBLE);
-                    binding.surfaceView.setVisibility(View.VISIBLE);
+                    setVideoSurfaceVisibility(View.VISIBLE);
                     // fallthrough
                 default:
                     binding.endScreen.setVisibility(View.GONE);
@@ -1503,6 +1653,9 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
      */
     protected View.OnClickListener makeOnClickListener(@NonNull final Runnable runnable) {
         return v -> {
+            if (isLocked) {
+                return;
+            }
             if (DEBUG) {
                 Log.d(TAG, "onClick() called with: v = [" + v + "]");
             }
@@ -1627,7 +1780,8 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         if (videoSize.width == 0 || videoSize.height == 0) {
             return;
         }
-        binding.surfaceView.setAspectRatio(((float) videoSize.width) / videoSize.height);
+        final float aspectRatio = ((float) videoSize.width) / videoSize.height;
+        binding.surfaceView.setAspectRatio(aspectRatio);
     }
     //endregion
 
@@ -1636,6 +1790,41 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     // SurfaceHolderCallback helpers
     //////////////////////////////////////////////////////////////////////////*/
     //region SurfaceHolderCallback helpers
+
+    private boolean isWarmColorsEnabled() {
+        return PreferenceManager.getDefaultSharedPreferences(context)
+                .getBoolean(context.getString(R.string.warm_colors_key), false);
+    }
+
+    private void updateWarmColorsOverlay() {
+        if (binding != null) {
+            final boolean show = isWarmColorsEnabled()
+                    && binding.surfaceView.getVisibility() == View.VISIBLE;
+            binding.warmColorsOverlay.setVisibility(show ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    private void setVideoSurfaceVisibility(final int visibility) {
+        binding.surfaceView.setVisibility(visibility);
+        updateWarmColorsOverlay();
+    }
+
+    /**
+     * Returns the active video rendering view ({@link ExpandableSurfaceView}).
+     *
+     * @return the active video view
+     */
+    @NonNull
+    public View getActiveVideoView() {
+        return binding.surfaceView;
+    }
+
+    /**
+     * Updates the warm-colors tint overlay visibility when the warm-colors setting changes.
+     */
+    public void refreshVideoSurfaceMode() {
+        updateWarmColorsOverlay();
+    }
 
     /**
      * Connects the video surface to the exo player. This can be called anytime without the risk for
@@ -1663,6 +1852,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
                 player.getExoPlayer().setVideoSurfaceHolder(binding.surfaceView.getHolder());
             }
 
+            updateWarmColorsOverlay();
             surfaceIsSetup = true;
         }
     }
@@ -1673,7 +1863,8 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             surfaceHolderCallback.release();
             surfaceHolderCallback = null;
         }
-        Optional.ofNullable(player.getExoPlayer()).ifPresent(ExoPlayer::clearVideoSurface);
+        Optional.ofNullable(player.getExoPlayer()).ifPresent(exoPlayer ->
+                exoPlayer.clearVideoSurface());
         surfaceIsSetup = false;
     }
     //endregion

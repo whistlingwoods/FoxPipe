@@ -66,4 +66,20 @@
         app:singleLineTitle="false"
         app:iconSpaceReserved="false" />
 
+    <SwitchPreferenceCompat
+        android:defaultValue="true"
+        android:key="@string/pin_video_to_top_key"
+        android:summary="@string/pin_video_to_top_summary"
+        android:title="@string/pin_video_to_top_title"
+        app:singleLineTitle="false"
+        app:iconSpaceReserved="false" />
+
+    <SwitchPreferenceCompat
+        android:defaultValue="true"
+        android:key="@string/ambient_mode_key"
+        android:summary="@string/ambient_mode_summary"
+        android:title="@string/ambient_mode_title"
+        app:singleLineTitle="false"
+        app:iconSpaceReserved="false" />
+
 </PreferenceScreen>
