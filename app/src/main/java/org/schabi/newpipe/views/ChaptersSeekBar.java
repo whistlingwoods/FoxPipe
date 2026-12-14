@@ -9,8 +9,8 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
-import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.LayerDrawable;
 import android.util.AttributeSet;
 
 import androidx.annotation.NonNull;
@@ -153,17 +153,15 @@ public final class ChaptersSeekBar extends FocusAwareSeekBar {
             return;
         }
 
-        final Rect trackBounds = getProgressDrawable() == null
-                ? null : getProgressDrawable().getBounds();
-        final float top;
-        final float bottom;
-        if (trackBounds != null && trackBounds.height() > 0) {
-            top = trackBounds.top;
-            bottom = trackBounds.bottom;
-        } else {
-            top = getHeight() * 0.35f;
-            bottom = getHeight() * 0.65f;
-        }
+        // Draw markers exactly on the track (same thickness as the seek bar
+        // line, centered on it) instead of as blocks spanning the whole
+        // view. The progress drawable's own bounds cover the entire view,
+        // so take the thickness from its background layer (the track shape).
+        final float thickness = resolveTrackThicknessPx();
+        final float centerY = getPaddingTop()
+                + (getHeight() - getPaddingTop() - getPaddingBottom()) / 2f;
+        final float top = centerY - thickness / 2f;
+        final float bottom = centerY + thickness / 2f;
         final float minWidth =
                 2f * getResources().getDisplayMetrics().density;
 
@@ -179,5 +177,23 @@ public final class ChaptersSeekBar extends FocusAwareSeekBar {
             sponsorPaint.setColor(segment.getCategory().getColor());
             canvas.drawRect(left, top, Math.max(right, left + minWidth), bottom, sponsorPaint);
         }
+    }
+
+    private float resolveTrackThicknessPx() {
+        final float density = getResources().getDisplayMetrics().density;
+        float thicknessPx = 0f;
+        final Drawable progressDrawable = getProgressDrawable();
+        if (progressDrawable instanceof LayerDrawable) {
+            final Drawable background = ((LayerDrawable) progressDrawable)
+                    .findDrawableByLayerId(android.R.id.background);
+            if (background != null && background.getIntrinsicHeight() > 0) {
+                thicknessPx = background.getIntrinsicHeight();
+            }
+        }
+        if (thicknessPx <= 0f) {
+            thicknessPx = 3f * density;
+        }
+        // Guard against exotic themes reporting huge/tiny track sizes.
+        return Math.max(2f * density, Math.min(thicknessPx, 8f * density));
     }
 }

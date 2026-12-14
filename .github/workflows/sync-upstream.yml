@@ -9,7 +9,9 @@ name: "Sync with upstream"
 #   git fetch upstream && git checkout dev && git merge upstream/dev
 # No schedule on purpose: upstream changes should be picked up deliberately,
 # after checking that the fork's own changes still build (CI runs right
-# after a successful sync push).
+# after a successful sync push). When the sync bumps the app
+# version, a personal APK build is triggered automatically and
+# publishes to the matching `v<version>-personal` Release.
 
 on:
   workflow_dispatch:
@@ -33,14 +35,28 @@ jobs:
           fetch-depth: 0
 
       - name: Merge upstream/dev into dev
+        id: merge
         run: |
           set -euo pipefail
+          version_of() {
+            sed -n 's/.*NEWPIPE_VERSION_NAME = "\([^"]*\)".*/\1/p'               buildSrc/src/main/kotlin/ProjectConfig.kt | head -n 1
+          }
+          VERSION_BEFORE="$(version_of)"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git remote add upstream https://github.com/TeamNewPipe/NewPipe.git
           git fetch --no-tags upstream dev
           if git merge --no-ff upstream/dev -m "Sync with upstream TeamNewPipe/NewPipe dev"; then
             git push origin dev
+            VERSION_AFTER="$(version_of)"
+            echo "Version before sync: $VERSION_BEFORE"
+            echo "Version after sync:  $VERSION_AFTER"
+            if [ -n "$VERSION_AFTER" ] && [ "$VERSION_BEFORE" != "$VERSION_AFTER" ]; then
+              echo "version_changed=true" >> "$GITHUB_OUTPUT"
+              echo "version=$VERSION_AFTER" >> "$GITHUB_OUTPUT"
+            else
+              echo "version_changed=false" >> "$GITHUB_OUTPUT"
+            fi
           else
             echo "::error::Merge of upstream/dev into dev produced conflicts."
             echo "Resolve locally: git fetch upstream && git checkout dev && git merge upstream/dev"
@@ -53,3 +69,14 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh workflow run ci.yml --ref dev
+
+      - name: Build personal APK for the new upstream version
+        # Only when the sync actually bumped NEWPIPE_VERSION_NAME: the build
+        # workflow derives the release tag (v<version>-personal) from the
+        # built version and publishes the APK to that Release.
+        if: steps.merge.outputs.version_changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "Upstream version changed to ${{ steps.merge.outputs.version }} - building personal APK."
+          gh workflow run build-release-apk.yml --ref dev
