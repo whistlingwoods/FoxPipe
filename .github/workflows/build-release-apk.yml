@@ -45,6 +45,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0 # full history + tags, needed to list fork-only commits
 
       - uses: actions/setup-java@v5
         with:
@@ -84,14 +86,16 @@ jobs:
             ./gradlew assembleContinuous --stacktrace
           fi
 
-      - name: Prepare APK artifact and release tag
+      - name: Prepare APK artifact, release tag and notes
         id: apk
         env:
           RELEASE_TAG_INPUT: ${{ inputs.release_tag }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           APK_PATH="$(find app/build/outputs/apk -name '*.apk' | head -n 1)"
           APK_DIR="$(dirname "$APK_PATH")"
           VERSION_NAME="$(jq -r ".elements[0].versionName" "$APK_DIR/output-metadata.json")"
+          VERSION_CODE="$(jq -r ".elements[0].versionCode" "$APK_DIR/output-metadata.json")"
           ARTIFACT="NewPipe-personal_v$VERSION_NAME.apk"
           cp "$APK_PATH" "$ARTIFACT"
 
@@ -116,6 +120,43 @@ jobs:
           echo "version=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "release_tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
 
+          # Release notes: upstream changelog for this version + the
+          # commits that exist only in this fork (not on upstream/dev).
+          CHANGELOG_FILE="fastlane/metadata/android/en-US/changelogs/$VERSION_CODE.txt"
+          {
+            echo "## NewPipe personal $VERSION_NAME"
+            echo ""
+            echo "Personal build of NewPipe $VERSION_NAME with this fork's changes, built from $GITHUB_REF_NAME at $GITHUB_SHA."
+            echo ""
+            echo "### Upstream changelog (NewPipe $VERSION_NAME)"
+            echo ""
+            if [ -f "$CHANGELOG_FILE" ]; then
+              cat "$CHANGELOG_FILE"
+            else
+              UPSTREAM_BODY="$(gh api "repos/TeamNewPipe/NewPipe/releases/tags/v$VERSION_NAME" --jq '.body // empty' 2>/dev/null || true)"
+              if [ -n "$UPSTREAM_BODY" ]; then
+                echo "$UPSTREAM_BODY"
+              else
+                echo "See the upstream release: https://github.com/TeamNewPipe/NewPipe/releases/tag/v$VERSION_NAME"
+              fi
+            fi
+            echo ""
+            echo "### Changes in this fork (not in upstream)"
+            echo ""
+            FORK_COMMITS=""
+            if git fetch --no-tags https://github.com/TeamNewPipe/NewPipe.git dev:refs/remotes/upstream/dev >/dev/null 2>&1; then
+              FORK_COMMITS="$(git log --no-merges --format='- %s (%h)' refs/remotes/upstream/dev..HEAD)"
+            fi
+            if [ -z "$FORK_COMMITS" ]; then
+              FORK_COMMITS="$(git log --no-merges --format='- %s (%h)' "v$VERSION_NAME..HEAD" 2>/dev/null || true)"
+            fi
+            if [ -n "$FORK_COMMITS" ]; then
+              echo "$FORK_COMMITS"
+            else
+              echo "- No fork-only commits found (clean upstream build, or upstream base unavailable)."
+            fi
+          } > release-notes.md
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v7
         with:
@@ -131,17 +172,18 @@ jobs:
         run: |
           set -euo pipefail
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            echo "Release $RELEASE_TAG exists - replacing its APK asset."
+            echo "Release $RELEASE_TAG exists - updating its notes and APK asset."
+            gh release edit "$RELEASE_TAG" --notes-file release-notes.md
             gh release upload "$RELEASE_TAG" "$APK_NAME" --clobber
           elif gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" >/dev/null 2>&1; then
             echo "Tag $RELEASE_TAG exists without a Release - creating the Release on it."
             gh release create "$RELEASE_TAG" "$APK_NAME" \
               --title "NewPipe personal $RELEASE_TAG" \
-              --generate-notes
+              --notes-file release-notes.md
           else
             echo "Creating tag and Release $RELEASE_TAG at $GITHUB_SHA."
             gh release create "$RELEASE_TAG" "$APK_NAME" \
               --title "NewPipe personal $RELEASE_TAG" \
               --target "$GITHUB_SHA" \
-              --generate-notes
+              --notes-file release-notes.md
           fi
