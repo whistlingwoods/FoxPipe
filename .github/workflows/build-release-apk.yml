@@ -1,7 +1,52 @@
-name: "Build unsigned release APK on master"
+name: "Build personal APK"
+
+# Builds an installable APK from the selected branch (manual dispatch) or
+# from a `v*` tag push, and publishes it as a GitHub Release asset.
+#
+# Release tagging: the release tag is derived from the app version in the
+# repo (`NEWPIPE_VERSION_NAME` in buildSrc/.../ProjectConfig.kt, reported in
+# output-metadata.json after the build) as `v<version>-personal` - e.g. a
+# build of this fork at version 0.29.3 lands in the Release `v0.29.3-personal`,
+# and after syncing a newer upstream (say 0.30.0) the next build automatically
+# creates `v0.30.0-personal`. Using the `-personal` suffix avoids clashing
+# with the upstream `v<version>` tags this fork inherited. Rebuilding the
+# same version replaces it in place: the notes are regenerated on every
+# build (fork commit list + built-from SHA), applied with
+# `gh release edit --notes-file`, and the APK asset is replaced with
+# `gh release upload --clobber` - so pushing a fix and re-running this
+# workflow updates that version's Release instead of creating a new one.
+# A pushed `v*` tag is used as the release tag as-is, and the optional
+# `release_tag` input overrides the automatic tag for manual runs.
+#
+# Signing: if the KEYSTORE_BASE64 / KEY_ALIAS / KEYSTORE_PASSWORD secrets are
+# configured, the release build is signed with that stable keystore, so new
+# builds can be installed as updates. Without them it falls back to the
+# debug-signed "continuous" build (installable, but the signature changes
+# between CI runs, so updates require uninstalling first). No secrets are
+# required to run this workflow.
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag (empty = automatic v<version>-personal)'
+        required: false
+        type: string
+      publish_release:
+        description: 'Publish/update the GitHub Release for this build'
+        required: false
+        type: boolean
+        default: true
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write # creating/updating GitHub Releases and tags
+
+concurrency:
+  group: build-release-apk-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   release:
@@ -9,7 +54,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: 'master'
+          fetch-depth: 0 # full history + tags, needed to list fork-only commits
 
       - uses: actions/setup-java@v5
         with:
@@ -17,22 +62,136 @@ jobs:
           java-version: '21'
           cache: 'gradle'
 
-      - name: "Build release APK"
-        run: ./gradlew assembleRelease --stacktrace
-
-      - name: "Rename APK"
+      - name: Decode signing keystore (if configured)
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          VERSION_NAME="$(jq -r ".elements[0].versionName" "app/build/outputs/apk/release/output-metadata.json")"
-          echo "Version name: $VERSION_NAME" >> "$GITHUB_STEP_SUMMARY"
-          echo '```json' >> "$GITHUB_STEP_SUMMARY"
-          cat "app/build/outputs/apk/release/output-metadata.json" >> "$GITHUB_STEP_SUMMARY"
-          echo >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-          # assume there is only one APK in that folder
-          mv app/build/outputs/apk/release/*.apk "app/build/outputs/apk/release/NewPipe_v$VERSION_NAME.apk"
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "No signing secrets configured - falling back to debug-signed continuous build."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/personal-release.keystore"
+          {
+            echo "KEYSTORE_PATH=$RUNNER_TEMP/personal-release.keystore"
+            echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "KEY_ALIAS=$KEY_ALIAS"
+            echo "KEY_PASSWORD=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+          } >> "$GITHUB_ENV"
+          echo "configured=true" >> "$GITHUB_OUTPUT"
 
-      - name: "Upload APK"
+      - name: Build APK
+        env:
+          SIGNING_CONFIGURED: ${{ steps.signing.outputs.configured }}
+        run: |
+          if [ "$SIGNING_CONFIGURED" = "true" ]; then
+            ./gradlew assembleRelease --stacktrace
+          else
+            ./gradlew assembleContinuous --stacktrace
+          fi
+
+      - name: Prepare APK artifact, release tag and notes
+        id: apk
+        env:
+          RELEASE_TAG_INPUT: ${{ inputs.release_tag }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          APK_PATH="$(find app/build/outputs/apk -name '*.apk' | head -n 1)"
+          APK_DIR="$(dirname "$APK_PATH")"
+          VERSION_NAME="$(jq -r ".elements[0].versionName" "$APK_DIR/output-metadata.json")"
+          VERSION_CODE="$(jq -r ".elements[0].versionCode" "$APK_DIR/output-metadata.json")"
+          ARTIFACT="NewPipe-personal_v$VERSION_NAME.apk"
+          cp "$APK_PATH" "$ARTIFACT"
+
+          # Determine the release tag: explicit input wins, then a pushed
+          # tag, otherwise derive `v<version>-personal` from the version
+          # that was just built (matches NEWPIPE_VERSION_NAME in the repo).
+          if [ -n "$RELEASE_TAG_INPUT" ]; then
+            RELEASE_TAG="$RELEASE_TAG_INPUT"
+          elif [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            RELEASE_TAG="$GITHUB_REF_NAME"
+          else
+            RELEASE_TAG="v$VERSION_NAME-personal"
+          fi
+
+          {
+            echo "Version name: $VERSION_NAME"
+            echo "Built from: ${{ github.ref_name }}"
+            echo "Signed: ${{ steps.signing.outputs.configured }}"
+            echo "Release tag: $RELEASE_TAG"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "name=$ARTIFACT" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "release_tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+
+          # Release notes: upstream changelog for this version + the
+          # commits that exist only in this fork (not on upstream/dev).
+          CHANGELOG_FILE="fastlane/metadata/android/en-US/changelogs/$VERSION_CODE.txt"
+          {
+            echo "## NewPipe personal $VERSION_NAME"
+            echo ""
+            echo "Personal build of NewPipe $VERSION_NAME with this fork's changes, built from $GITHUB_REF_NAME at $GITHUB_SHA."
+            echo ""
+            echo "### Upstream changelog (NewPipe $VERSION_NAME)"
+            echo ""
+            if [ -f "$CHANGELOG_FILE" ]; then
+              cat "$CHANGELOG_FILE"
+            else
+              UPSTREAM_BODY="$(gh api "repos/TeamNewPipe/NewPipe/releases/tags/v$VERSION_NAME" --jq '.body // empty' 2>/dev/null || true)"
+              if [ -n "$UPSTREAM_BODY" ]; then
+                echo "$UPSTREAM_BODY"
+              else
+                echo "See the upstream release: https://github.com/TeamNewPipe/NewPipe/releases/tag/v$VERSION_NAME"
+              fi
+            fi
+            echo ""
+            echo "### Changes in this fork (not in upstream)"
+            echo ""
+            FORK_COMMITS=""
+            if git fetch --no-tags https://github.com/TeamNewPipe/NewPipe.git dev:refs/remotes/upstream/dev >/dev/null 2>&1; then
+              FORK_COMMITS="$(git log --no-merges --format='- %s (%h)' refs/remotes/upstream/dev..HEAD)"
+            fi
+            if [ -z "$FORK_COMMITS" ]; then
+              FORK_COMMITS="$(git log --no-merges --format='- %s (%h)' "v$VERSION_NAME..HEAD" 2>/dev/null || true)"
+            fi
+            if [ -n "$FORK_COMMITS" ]; then
+              echo "$FORK_COMMITS"
+            else
+              echo "- No fork-only commits found (clean upstream build, or upstream base unavailable)."
+            fi
+          } > release-notes.md
+
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v7
         with:
           name: app
-          path: app/build/outputs/apk/release/*.apk
+          path: ${{ steps.apk.outputs.name }}
+
+      - name: Publish or update GitHub Release
+        if: github.event_name == 'push' || inputs.publish_release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.apk.outputs.release_tag }}
+          APK_NAME: ${{ steps.apk.outputs.name }}
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "Release $RELEASE_TAG exists - updating its notes and APK asset."
+            gh release edit "$RELEASE_TAG" --notes-file release-notes.md
+            gh release upload "$RELEASE_TAG" "$APK_NAME" --clobber
+          elif gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "Tag $RELEASE_TAG exists without a Release - creating the Release on it."
+            gh release create "$RELEASE_TAG" "$APK_NAME" \
+              --title "NewPipe personal $RELEASE_TAG" \
+              --notes-file release-notes.md
+          else
+            echo "Creating tag and Release $RELEASE_TAG at $GITHUB_SHA."
+            gh release create "$RELEASE_TAG" "$APK_NAME" \
+              --title "NewPipe personal $RELEASE_TAG" \
+              --target "$GITHUB_SHA" \
+              --notes-file release-notes.md
+          fi

@@ -75,6 +75,8 @@ import org.schabi.newpipe.player.Player;
 import org.schabi.newpipe.player.gesture.BasePlayerGestureListener;
 import org.schabi.newpipe.player.gesture.DisplayPortion;
 import org.schabi.newpipe.player.helper.PlayerHelper;
+import org.schabi.newpipe.player.sponsorblock.SponsorBlockPreferences;
+import org.schabi.newpipe.player.sponsorblock.SponsorSegment;
 import org.schabi.newpipe.player.mediaitem.MediaItemTag;
 import org.schabi.newpipe.player.playback.SurfaceHolderCallback;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
@@ -412,6 +414,9 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         // Set repeat button to the correct UI state
         setRepeatButton(player.getExoPlayer().getRepeatMode());
 
+        // A newly created UI (e.g. after switching main/popup mid-playback)
+        // does not get onMetadataChanged(), so push the segments directly.
+        onSponsorBlockSegmentsChanged(player.getSponsorBlockSegments());
     }
 
     public abstract void removeViewFromParent();
@@ -1088,7 +1093,23 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         lastChapterForHaptic = null;
         ((ChaptersSeekBar) binding.playbackSeekBar)
                 .setChapters(currentChapters, info.getDuration());
+        // SponsorBlock markers of the previous stream are now outdated; they
+        // are set again by onSponsorBlockSegmentsChanged() once loaded.
+        ((ChaptersSeekBar) binding.playbackSeekBar)
+                .setSponsorSegments(Collections.emptyList(), 0);
         binding.currentChapterTitle.setVisibility(View.GONE);
+    }
+
+    @Override
+    public void onSponsorBlockSegmentsChanged(@NonNull final List<SponsorSegment> segments) {
+        final List<SponsorSegment> visibleSegments =
+                SponsorBlockPreferences.showMarkers(player.getContext())
+                        ? segments : Collections.emptyList();
+        final long durationMs = player.getCurrentStreamInfo()
+                .map(info -> Math.max(info.getDuration(), 0) * 1000L)
+                .orElse(0L);
+        ((ChaptersSeekBar) binding.playbackSeekBar)
+                .setSponsorSegments(visibleSegments, durationMs);
     }
 
     private void updateStreamRelatedViews() {
