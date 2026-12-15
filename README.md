@@ -1,153 +1,111 @@
-<h3 align="center">We are <i>rewriting</i> large chunks of the codebase, to bring about <a href="https://newpipe.net/blog/pinned/announcement/newpipe-0.27.6-rewrite-team-states/#the-refactor">a modern and stable NewPipe</a>! You can download nightly builds <a href="https://github.com/TeamNewPipe/NewPipe-refactor-nightly/releases">here</a>.</h3>
-<h4 align="center">Please work on the <code>refactor</code> branch if you want to contribute <i>new features</i>. The current codebase is in maintenance mode and will only receive <i>bugfixes</i>.</h4>
+# ONewPipe
 
-<p align="center"><a href="https://newpipe.net"><img src="assets/new_pipe_icon_5.png" width="150"></a></p> 
-<h2 align="center"><b>NewPipe</b></h2>
-<h4 align="center">A libre lightweight streaming front-end for Android.</h4>
+ONewPipe is a privacy-focused, ad-free media frontend based on the NewPipe core. It is available as an Android application, as a desktop application for Windows, Linux, and macOS, and as a self-hosted web interface.
 
-<p align="center"><a href="https://f-droid.org/packages/org.schabi.newpipe/"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on-en.svg" alt="Get it on F-Droid" width=206/></a></p>
+**Official public repository:** <https://github.com/TeALO36/ONewPipe>
 
-<p align="center">
-<a href="https://github.com/TeamNewPipe/NewPipe/releases" alt="GitHub NewPipe releases"><img src="https://img.shields.io/github/release/TeamNewPipe/NewPipe.svg" ></a>
-<a href="https://github.com/TeamNewPipe/NewPipe-nightly/releases" alt="GitHub NewPipe nightly releases"><img src="https://img.shields.io/github/release/TeamNewPipe/NewPipe-nightly.svg?labelColor=purple&label=dev%20nightly"></a>
-<a href="https://github.com/TeamNewPipe/NewPipe-refactor-nightly/releases" alt="GitHub NewPipe refactor nightly releases"><img src="https://img.shields.io/github/release/TeamNewPipe/NewPipe-refactor-nightly.svg?labelColor=purple&label=refactor%20nightly"></a>
-<a href="https://www.gnu.org/licenses/gpl-3.0" alt="License: GPLv3"><img src="https://img.shields.io/badge/License-GPL%20v3-blue.svg"></a>
-<a href="https://github.com/TeamNewPipe/NewPipe/actions" alt="Build Status"><img src="https://github.com/TeamNewPipe/NewPipe/actions/workflows/ci.yml/badge.svg?branch=dev&event=push"></a>
-<a href="https://hosted.weblate.org/engage/newpipe/" alt="Translation Status"><img src="https://hosted.weblate.org/widgets/newpipe/-/svg-badge.svg"></a>
-</p>
+## Features
 
-<p align="center">
-<a href="https://web.libera.chat/#newpipe" alt="IRC channel: #newpipe"><img src="https://img.shields.io/badge/IRC%20chat-%23newpipe-brightgreen.svg"></a>
-<a href="https://matrix.to/#/#newpipe:matrix.newpipe-ev.de" alt="Matrix channel: #newpipe"><img src="https://img.shields.io/badge/Matrix%20chat-%23newpipe-blue"></a>
-</p>
+- **Home** — themed rows (Gaming, Music, Movies & Series, Podcasts), each with a "See all" shortcut to its full grid.
+- **Trending** — All / Gaming / Music / Movies & Series / Podcasts categories.
+- **Search** — filter by videos or channels, with a recent-searches drop-down.
+- **Subscriptions** — follow channels without an account, open a channel,
+  unsubscribe, and load a feed of the newest videos from every followed channel.
+- **Library** — watch history with resume positions, local playlists,
+  a watch-later list, and the list of downloaded files.
+- **Player** — quality selection, playback speed, play queue, repeat modes,
+  audio-only (background) mode, subtitles, audio tracks, picture-in-picture,
+  fullscreen, keyboard shortcuts, video description and comments.
+- **Downloads** — every video quality saved as one file with its audio track,
+  or audio only. On desktop and in the web interface the server downloads the
+  two streams and combines them with NewPipe's muxers (MP4 or WebM); progress
+  and cancellation live in the notification centre, and the page stays usable.
+- **Settings** — theme, playback preferences, history controls, backup and
+  restore, self-hosted account, updates. On Android the classic NewPipe
+  interface remains reachable from here.
 
-<hr>
-<p align="center"><a href="#screenshots">Screenshots</a> &bull; <a href="#supported-services">Supported Services</a> &bull; <a href="#description">Description</a> &bull; <a href="#features">Features</a> &bull; <a href="#installation-and-updates">Installation and updates</a> &bull; <a href="#contribution">Contribution</a> &bull; <a href="#donate">Donate</a> &bull; <a href="#license">License</a></p>
-<p align="center"><a href="https://newpipe.net">Website</a> &bull; <a href="https://newpipe.net/blog/">Blog</a> &bull; <a href="https://newpipe.net/FAQ/">FAQ</a> &bull; <a href="https://newpipe.net/press/">Press</a></p>
-<hr>
+## Install from GitHub Releases
 
-*Read this document in other languages: [Deutsch](doc/README.de.md), [English](README.md), [Español](doc/README.es.md), [Français](doc/README.fr.md), [हिन्दी](doc/README.hi.md), [Italiano](doc/README.it.md), [한국어](doc/README.ko.md), [Português Brasil](doc/README.pt_BR.md), [Polski](doc/README.pl.md), [ਪੰਜਾਬੀ ](doc/README.pa.md), [日本語](doc/README.ja.md), [Română](doc/README.ro.md), [Soomaali](doc/README.so.md), [Türkçe](doc/README.tr.md), [正體中文](doc/README.zh_TW.md), [অসমীয়া](doc/README.asm.md), [Српски](doc/README.sr.md), [العربية](README.ar.md)* 
+Use the **latest non-draft release** on the [Releases page](https://github.com/TeALO36/ONewPipe/releases). The file names are deliberately explicit:
 
-> [!warning]
-> <b>THIS APP IS IN BETA, SO YOU MAY ENCOUNTER BUGS. IF YOU DO, OPEN AN ISSUE IN OUR GITHUB REPOSITORY BY FILLING OUT THE ISSUE TEMPLATE.</b>
-> 
-> <b>PUTTING NEWPIPE, OR ANY FORK OF IT, INTO THE GOOGLE PLAY STORE VIOLATES THEIR TERMS AND CONDITIONS.</b>
+| Device | File to download | What it is |
+| --- | --- | --- |
+| Android | `ONewPipe-vX.Y.Z-android.apk` | Android application package |
+| Windows | `ONewPipe-vX.Y.Z-windows-setup.exe` | Recommended Windows installer |
+| Windows | `ONewPipe-vX.Y.Z-windows-portable.exe` | Portable version; runs without installation |
+| Linux (Debian/Ubuntu) | `ONewPipe-vX.Y.Z-linux.deb` | Debian package |
+| Linux (other distributions) | `ONewPipe-vX.Y.Z-linux.AppImage` | Make it executable, then run it |
+| macOS | `ONewPipe-vX.Y.Z-macos.dmg` | macOS disk image (not notarized: open it with right-click → Open the first time) |
 
-## Screenshots
+The desktop application bundles its own Java runtime and the ONewPipe server, which it starts on the local machine; nothing else needs to be installed.
 
-[<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/00.png" width=160>](fastlane/metadata/android/en-US/images/phoneScreenshots/00.png)
-[<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01.png" width=160>](fastlane/metadata/android/en-US/images/phoneScreenshots/01.png)
-[<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02.png" width=160>](fastlane/metadata/android/en-US/images/phoneScreenshots/02.png)
-[<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03.png" width=160>](fastlane/metadata/android/en-US/images/phoneScreenshots/03.png)
-[<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/04.png" width=160>](fastlane/metadata/android/en-US/images/phoneScreenshots/04.png)
-[<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/05.png" width=160>](fastlane/metadata/android/en-US/images/phoneScreenshots/05.png)
-[<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/06.png" width=160>](fastlane/metadata/android/en-US/images/phoneScreenshots/06.png)
-[<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/07.png" width=160>](fastlane/metadata/android/en-US/images/phoneScreenshots/07.png)
-[<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/08.png" width=160>](fastlane/metadata/android/en-US/images/phoneScreenshots/08.png)
-<br/><br/>
-[<img src="fastlane/metadata/android/en-US/images/tenInchScreenshots/09.png" width=405>](fastlane/metadata/android/en-US/images/tenInchScreenshots/09.png)
-[<img src="fastlane/metadata/android/en-US/images/tenInchScreenshots/10.png" width=405>](fastlane/metadata/android/en-US/images/tenInchScreenshots/10.png)
+`X.Y.Z` is the release version shown in the release title. Do not download `ONewPipe-vX.Y.Z-server.jar`: that is the self-hosted server component, not an application for watching videos. Do not use files from **Actions artifacts** for a normal installation; those are CI builds and may not be signed for upgrades.
 
-### Supported Services
+### Other installation methods
 
-NewPipe currently supports these services:
+- **F-Droid:** when the ONewPipe repository is published there, install and update it from F-Droid. F-Droid signs its own APKs, so an F-Droid installation must not be replaced by the GitHub APK updater.
+- **Build from source:** developers can build the Android or desktop targets with Gradle. Debug builds are for testing and are not compatible with signed release updates.
+- **Windows portable:** a single executable that runs without installation; it can be moved or deleted without an uninstall step.
 
-<!-- We link to the service websites separately to avoid people accidentally opening a website they didn't want to. -->
-* YouTube ([website](https://www.youtube.com/)) and YouTube Music ([website](https://music.youtube.com/)) ([wiki](https://en.wikipedia.org/wiki/YouTube))
-* PeerTube ([website](https://joinpeertube.org/)) and all its instances (open the website to know what that means!) ([wiki](https://en.wikipedia.org/wiki/PeerTube))
-* Bandcamp ([website](https://bandcamp.com/)) ([wiki](https://en.wikipedia.org/wiki/Bandcamp))
-* SoundCloud ([website](https://soundcloud.com/)) ([wiki](https://en.wikipedia.org/wiki/SoundCloud))
-* media.ccc.de ([website](https://media.ccc.de/)) ([wiki](https://en.wikipedia.org/wiki/Chaos_Computer_Club))
+## Updates
 
-As you can see, NewPipe supports multiple video and audio services. Though it started off with YouTube, other people have added more services over the years, making NewPipe more and more versatile!
+### Android
 
-Partially due to circumstance, and partially due to its popularity, YouTube is the best supported out of these services. If you use or are familiar with any of these other services, please help us improve support for them! We're looking for maintainers for SoundCloud and PeerTube.
+Open **Settings → Updates**:
 
-If you intend to add a new service, please get in touch with us first! Our [docs](https://teamnewpipe.github.io/documentation/) provide more information on how a new service can be added to the app and to the [NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor).
+- **Automatically check for updates** periodically checks the public ONewPipe GitHub Releases API and displays a notification when a newer signed release is available.
+- **Check for updates** is the manual update button.
 
-## Description
+The notification opens the matching GitHub release APK. Android verifies the signing key before installing it. If ONewPipe was installed through F-Droid, use F-Droid for updates instead.
 
-NewPipe works by fetching the required data from the official API (e.g. PeerTube) of the service you're using. If the official API is restricted (e.g. YouTube) for our purposes, or is proprietary, the app parses the website or uses an internal API instead. This means that you don't need an account on any service to use NewPipe.
+### Desktop
 
-Also, since they are free and open source software, neither the app nor the Extractor use any proprietary libraries or frameworks, such as Google Play Services. This means you can use NewPipe on devices or custom ROMs that do not have Google apps installed.
+The desktop application checks GitHub for a newer release when it starts. When one is found, **Open download page** takes you to the public release page so you can select the correct installer for Windows, Linux, or macOS. The application does not silently replace itself while it is running.
 
-### Features
+Versions up to 1.3.0 were a Compose/VLC application (`.msi` and `.zip` files); later releases publish the Electron application listed above.
 
-* Watch videos at resolutions up to 4K
-* Listen to audio in the background, only loading the audio stream to save data
-* Popup mode (floating player, aka Picture-in-Picture)
-* Watch live streams
-* Show/hide subtitles/closed captions
-* Search videos and audios (on YouTube, you can specify the content language as well)
-* Enqueue videos (and optionally save them as local playlists)
-* Show/hide general information about videos (such as description and tags)
-* Show/hide next/related videos
-* Show/hide comments
-* Search videos, audios, channels, playlists and albums
-* Browse videos and audios within a channel
-* Subscribe to channels (yes, without logging into any account!)
-* Get notifications about new videos from channels you're subscribed to
-* Create and edit channel groups (for easier browsing and management)
-* Browse video feeds generated from your channel groups
-* View and search your watch history
-* Search and watch playlists (these are remote playlists, which means they're fetched from the service you're browsing)
-* Create and edit local playlists (these are created and saved within the app, and have nothing to do with any service)
-* Download videos/audios/subtitles (closed captions)
-* Open in Kodi
-* Watch/Block age-restricted material
+## Release and compatibility rules
 
-<!-- Hidden span to keep old links compatible. You should remove this span if you're translating the README into another language.-->
-<span id="updates"></span>
+- Releases are tagged `vX.Y.Z` and are built for every supported desktop platform plus Android.
+- GitHub release artifacts use the names in the table above; the operating system is always part of the name.
+- GitHub APK releases must be signed with the persistent ONewPipe release key. The release workflow refuses tagged releases when that key is not configured.
+- Switching between GitHub, F-Droid, debug, and pull-request builds can require exporting application data, uninstalling the old package, then restoring the data. This is an Android signing restriction, not an ONewPipe limitation.
 
-## Installation and updates
-You can install NewPipe using one of the following methods:
- 1. Add our custom repo to F-Droid and install it from there. The instructions are here: https://newpipe.net/FAQ/tutorials/install-add-fdroid-repo/
- 2. Download the APK from [GitHub Releases](https://github.com/TeamNewPipe/NewPipe/releases), [compare the signing key](#apk-info) and install it.
- 3. Update via F-Droid. This is the slowest method of getting updates, as F-Droid must recognize changes, build the APK itself, sign it, and then push the update to users.
- 4. Build a debug APK yourself. This is the fastest way to get new features on your device, but is much more complicated, so we recommend using one of the other methods.
- 5. If you're interested in a specific feature or bugfix provided in a Pull Request in this repo, you can also download its APK from within the PR. Read the PR description for instructions. The great thing about PR-specific APKs is that they're installed side-by-side the official app, so you don't have to worry about losing your data or messing anything up.
+## Self-hosted server
 
-We recommend method 1 for most users. APKs installed using method 1 or 2 are compatible with each other (meaning that if you installed NewPipe using either method 1 or 2, you can also update NewPipe using the other), but not with those installed using method 3. This is due to the same signing key (ours) being used for 1 and 2, but a different signing key (F-Droid's) being used for 3. Building a debug APK using method 4 excludes a key entirely. Signing keys help ensure that a user isn't tricked into installing a malicious update to an app. When using method 5, each APK is signed with a different random key supplied by GitHub Actions, so you cannot even update it. You will have to backup and restore the app data each time you wish to use a new APK.
+The server bundles the account API, watch-position synchronization and the web interface. It is available on Linux, macOS and Windows through Docker, a Java 21 fat jar, or the Windows launcher/native server distribution.
 
-In the meanwhile, if you want to switch sources for some reason (e.g. NewPipe's core functionality breaks and F-Droid doesn't have the latest update yet), we recommend following this procedure:
-1. Back up your data via Settings > Backup and Restore > Export Database so you keep your history, subscriptions, and playlists
-2. Uninstall NewPipe
-3. Download the APK from the new source and install it
-4. Import the data from step 1 via Settings > Backup and Restore > Import Database
-
-> [!Note]
-> When you're importing a database into the official app, always make sure that it is the one you exported _from_ the official app. If you import a database exported from an APK other than the official app, it may break things. Such an action is unsupported, and you should only do so when you're absolutely certain you know what you're doing.
-
-### APK Info
-
-This is the SHA fingerprint of NewPipe's signing key to verify downloaded APKs which are signed by us. The fingerprint is also available on [NewPipe's website](https://newpipe.net#download). This is relevant for method 2.
-```
-CB:84:06:9B:D6:81:16:BA:FA:E5:EE:4E:E5:B0:8A:56:7A:A6:D8:98:40:4E:7C:B1:2F:9E:75:6D:F5:CF:5C:AB
+```bash
+cd server
+docker compose up -d --build
+# then open http://SERVER_IP:8080
 ```
 
-## Contribution
-Whether you have ideas, translations, design changes, code cleaning, or even major code changes, help is always welcome. The app gets better and better with each contribution, no matter how big or small! If you'd like to get involved, check our [contribution notes](.github/CONTRIBUTING.md).
+For a jar deployment, run `./gradlew :server:fatJar` and start `server/build/libs/onewpipe-server-all.jar`. On Windows, use `server/run-server.bat` beside the jar. The first visitor selects **Create account**; Android and desktop use **Settings → Server connection** with `SERVER_IP:8080` and the same credentials. The client accepts a bare IP and adds `http://` plus the default port 8080 automatically. The web UI is served at `/`, so `http://SERVER_IP:8080` is the complete site address.
 
-<a href="https://hosted.weblate.org/engage/newpipe/">
-<img src="https://hosted.weblate.org/widgets/newpipe/-/287x66-grey.png" alt="Translation status" />
-</a>
+Once connected, **Settings → Account → Sync subscriptions and playlists** merges the
+subscriptions, playlists and watch-later list of every device through `/api/library`;
+watch positions keep syncing on their own during playback.
 
-## Donate
-If you like NewPipe, you're welcome to send a donation. We prefer Liberapay, as it is both open-source and non-profit. For further info on donating to NewPipe, please visit our [website](https://newpipe.net/donate).
+In the web interface and the desktop application, **Settings → Account** signs in to this server or to another ONewPipe server (for the desktop application, enter the address of your server, as in the Android app). The first sign-in on a device merges its library with the account's; later changes, history and playback positions synchronize automatically.
 
-<table>
-  <tr>
-    <td><a href="https://liberapay.com/TeamNewPipe/"><img src="https://upload.wikimedia.org/wikipedia/commons/2/27/Liberapay_logo_v2_white-on-yellow.svg" alt="Liberapay" width="80px" ></a></td>
-    <td><a href="https://liberapay.com/TeamNewPipe/"><img src="assets/liberapay_qr_code.png" alt="Visit NewPipe at liberapay.com" width="100px"></a></td>
-    <td><a href="https://liberapay.com/TeamNewPipe/donate"><img src="assets/liberapay_donate_button.svg" alt="Donate via Liberapay" height="35px"></a></td>
-  </tr>
-</table>
+Downloads use the server's disk and bandwidth: the desktop application may always download from its own local server, while a server reached over the network requires signing in with an account on that server.
 
-## Privacy Policy
+Set a strong `JWT_SECRET`, keep `DATA_DIR` persistent, allow TCP port 8080 on the local firewall and use HTTPS behind a reverse proxy for internet access. See [server/README.md](server/README.md) for the complete setup.
 
-The NewPipe project aims to provide a private, anonymous experience for using web-based media services. Therefore, the app does not collect any data without your consent. NewPipe's privacy policy explains in detail what data is sent and stored when you send a crash report, or leave a comment in our blog. You can find the document [here](https://newpipe.net/legal/privacy/).
+## Development
 
-## License
-[![GNU GPLv3 Image](https://www.gnu.org/graphics/gplv3-127x51.png)](https://www.gnu.org/licenses/gpl-3.0.en.html)  
+```bash
+./gradlew :desktopApp:run
+./gradlew :app:assembleDebug
+```
 
-NewPipe is Free Software: You can use, study, share, and improve it at will. Specifically you can redistribute and/or modify it under the terms of the [GNU General Public License](https://www.gnu.org/licenses/gpl.html) as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+The desktop application is moving to a web interface shown by Electron:
+
+- `webapp/` is the interface (Vite + React + TypeScript). `./gradlew :server:fatJar` builds it with npm and ships it in the server jar at `/`; pass `-PskipWebapp` to build the server without Node. The previous web UI stays available at `/classic`.
+- For interface work, start the server on port 18080 and run `npm run dev` in `webapp/`; Vite forwards `/api` to that server (override with `ONEWPIPE_SERVER`).
+- `desktopWeb/` is the Electron shell. After building the jar, run `npm install` then `npx electron .` in `desktopWeb/`. It starts the server on a free loopback port and opens the interface.
+
+The upstream base currently merged into this fork is NewPipe 0.29.1 (`dev`).
+
+ONewPipe is free software released under the [GNU GPL v3 or later](LICENSE). It is not affiliated with the official NewPipe project; it is a fork built on the NewPipe code and extractor. See [PRIVACY.md](PRIVACY.md) for what the application sends and stores.

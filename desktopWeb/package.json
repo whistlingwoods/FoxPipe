@@ -1,0 +1,79 @@
+{
+  "name": "onewpipe-desktop",
+  "productName": "ONewPipe",
+  "version": "1.6.0",
+  "description": "ONewPipe for desktop: the web interface in Electron, with the NewPipe core running in a local server",
+  "license": "GPL-3.0-or-later",
+  "author": {
+    "name": "ONewPipe",
+    "email": "83779026+TeALO36@users.noreply.github.com"
+  },
+  "homepage": "https://github.com/TeALO36/ONewPipe",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "build": {
+    "appId": "fr.arthonetwork.onewpipe.desktop",
+    "productName": "ONewPipe",
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "loading.html",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../server/build/libs/onewpipe-server-all.jar",
+        "to": "server/onewpipe-server-all.jar"
+      },
+      {
+        "from": "runtime",
+        "to": "runtime",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "artifactName": "ONewPipe-${version}-windows-setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "ONewPipe-${version}-windows-portable.${ext}"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "icon": "build/icon.png",
+      "category": "AudioVideo",
+      "artifactName": "ONewPipe-${version}-linux.${ext}"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "icon": "build/icon.icns",
+      "category": "public.app-category.video",
+      "identity": null,
+      "artifactName": "ONewPipe-${version}-macos.${ext}"
+    }
+  },
+  "devDependencies": {
+    "electron": "^44.3.0",
+    "electron-builder": "^26.15.3"
+  }
+}
